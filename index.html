@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798559166';
+window.OM_BUILD = '1798559443';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -811,7 +811,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       } else pill(td, t.Status, group(t.Status));
       timeCell(tr.insertCell(), t);
       amendCell(tr.insertCell(), t);
-      const cc = cell(tr, t.Comment);
+      const cc = cell(tr, UNFLAG.test(t.Status) ? unflagText(t.Comment) : t.Comment);
       if (canFlag(t)) flagControl(cc, t);
       if (isAdmin) {
         const act = tr.insertCell(); act.className = 'act';
@@ -877,7 +877,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   const openAmends = (t) => (t.brief && t.brief.open) || 0;   // amends sent after the last delivery
   const TILE_LABEL = {amend: 'Open amends', nobrief: 'No brief', flag: 'Flagged', notstarted: 'Not started', onit: 'On it', waiting: 'Waiting', done: 'Done'};
   const flagsOf = (t) => {
-    const out = [], c = String(t.Comment || '');
+    const out = [], c = UNFLAG.test(t.Status) ? '' : String(t.Comment || '');   // done or pending approval: no flag, even if the sheet still says Urgent
     if (/urgent/i.test(c)) out.push({k: 'urgent', label: '🚩 Urgent'});
     if (/priorit/i.test(c)) out.push({k: 'priority', label: '⚑ Priority'});
     const g = group(t.Status);
@@ -889,7 +889,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function flagControl(td, t) {
     const s = document.createElement('select'); s.className = 'flagsel'; s.setAttribute('aria-label', 'Flag ' + t.Task);
     [['', '⚐ No flag'], ['Urgent', '🚩 Urgent'], ['Priority', '⚑ Priority']].forEach(([v, l]) => s.append(new Option(l, v)));
-    const c = String(t.Comment || '');
+    const c = UNFLAG.test(t.Status) ? '' : String(t.Comment || '');
     s.value = /urgent/i.test(c) ? 'Urgent' : /priorit/i.test(c) ? 'Priority' : '';
     const wrap = document.createElement('div'); wrap.style.marginTop = t.Comment ? '6px' : '0'; wrap.append(s); td.append(wrap);
     s.addEventListener('change', async () => {
