@@ -421,7 +421,7 @@
     <div class="hd"><div><h4 id="thTitle"></h4><small id="thSub"></small></div><button class="btn" id="thClose" type="button">Close</button></div>
     <div class="msgs" id="thMsgs"></div>
     <div class="ft">
-      <textarea id="thText" placeholder="Write the brief or a message… (Ctrl+Enter to send)"></textarea>
+      <textarea id="thText" placeholder="Write the brief or a message… (Enter to send, Shift+Enter for a new line)"></textarea>
       <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <span id="thPicked"></span></span><span>Up to 200 MB a file · kept 90 days</span></div>
       <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button">📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
     </div>
@@ -827,7 +827,7 @@
   function paintPicked() {
     $('thPicked').replaceChildren(...thFiles.map((u, i) => {
       const s = document.createElement('span'); s.className = 'chipf';
-      s.textContent = '📎 ' + u.f.name + ' · ' + kb(u.f.size) + (u.err ? ' · ✕ ' + u.err : u.mark ? ' · ✓' : ' · ' + (u.pct || 0) + '%');
+      s.textContent = '📎 ' + u.f.name + ' · ' + kb(u.f.size) + (u.err ? ' · ✕ ' + u.err : u.mark ? ' · ✓' : ' · ' + (u.pct || 0) + '%') + (u.mode === 'direct' ? ' ⚡' : u.mode === 'slow' ? ' 🐢' : '');
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + u.f.name);
       x.addEventListener('click', () => { thFiles.splice(i, 1); paintPicked(); }); s.append(x); return s;
     }));
@@ -839,10 +839,12 @@
     let up = await call('startUpload', token, t.key, seen, meta, location.origin);
     let r = {done: false};
     if (up.direct) {
+      u.mode = 'direct';
       const sent = await putDirect(up.direct, f, step);
       if (sent) r = await call('finishUpload', token, up.uploadId);
       if (!r.done) up = await call('startUpload', token, t.key, seen, meta, '');
     }
+    if (!r.done) u.mode = 'slow';
     for (let off = 0; off < f.size && !r.done; off += up.chunk) {
       step(Math.round(off / f.size * 100));
       r = await call('uploadChunk', token, up.uploadId, off, await toB64(f.slice(off, off + up.chunk)));
@@ -976,17 +978,14 @@
     try { chSet(await call('getChannels', token)); } catch (e) { if (open) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'bad-msg', textContent: String(e.message || e)})); return; }
     if (!$('chan').hidden) paintChannels(); else chUnread();
   }
-  async function chSend() {
+  let chPendingN = 0;
+  function chSend() {
     const text = $('chText').value.trim(); const cur = chList().find((c) => c.key === chOn);
     if (!text || !cur) return;
-    $('chSendB').disabled = true; say('chMsg', 'Sending…', true);
-    const tmp = document.createElement('div'); tmp.className = 'msg'; tmp.style.opacity = '.55';
-    tmp.innerHTML = '<div class="av"></div><div><div class="who"></div><div class="tx"></div></div>';
-    tmp.querySelector('.who').textContent = (data.me.fullName || data.me.name) + ' · sending…'; tmp.querySelector('.tx').textContent = text;
-    $('chFeed').append(tmp); $('chFeed').scrollTop = $('chFeed').scrollHeight; $('chText').value = '';
-    try { chSet(await (chMode === 'ppl' ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))); $('chText').value = ''; say('chMsg', '', true); paintChannels(); }
-    catch (e) { tmp.remove(); $('chText').value = text; failed(e, 'chMsg'); }
-    $('chSendB').disabled = false;
+    const b = pendingBubble(text, null, $('chFeed')); $('chText').value = ''; say('chMsg', '', true); $('chText').focus(); chPendingN++;
+    (chMode === 'ppl' ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))
+      .then((x) => { chPendingN--; chSet(x); if (!chPendingN) paintChannels(); else b.st.textContent = b.st.textContent.replace('🕓', '✓'); })
+      .catch((e) => { chPendingN--; b.st.textContent = ' · ⚠ not sent'; b.st.style.color = 'var(--red)'; if (!$('chText').value) $('chText').value = text; failed(e, 'chMsg'); });
   }
   $('chanBtn').addEventListener('click', () => loadChannels(true));
   $('chClose').addEventListener('click', () => { $('chan').hidden = true; });
@@ -1003,7 +1002,7 @@
     const can = canFlag(t);
     $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
     $('thDeliver').hidden = !(isMine(t) || data.me.role === 'admin');
-    $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Ctrl+Enter to send)';
+    $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
     $('thText').value = ''; say('thMsg', 'Loading…', true); $('thMsgs').replaceChildren();
     $('thread').hidden = false; $('thText').focus();
     try { paintThread(await call('getThread', token, t.key, {Day: t.Day, Task: t.Task})); say('thMsg', '', true); } catch (e) { failed(e, 'thMsg'); }
@@ -1022,37 +1021,51 @@
       } catch (e) { done(false); }
     });
   }
-  async function sendThread(deliver) {
+  // Sending feels instant: the message shows at once with 🕓, the server confirms behind it, and you can keep typing.
+  let thPending = [];
+  function pendingBubble(text, files, box) {
+    const d = document.createElement('div'); d.className = 'msg';
+    d.innerHTML = '<div class="av"></div><div style="min-width:0"><div class="who"></div><div class="tx"></div></div>';
+    d.querySelector('.av').textContent = String(data.me.fullName || data.me.name).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+    const who = d.querySelector('.who'); who.textContent = data.me.fullName || data.me.name;
+    const st = document.createElement('span'); st.textContent = new Date().toLocaleTimeString('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'}) + ' · 🕓'; who.append(st);
+    d.querySelector('.tx').textContent = text + (files && files.length ? (text ? '\n' : '') + files.map((u) => '📎 ' + u.f.name).join('\n') : '');
+    box.append(d); box.scrollTop = box.scrollHeight;
+    return {el: d, st};
+  }
+  function sendThread(deliver) {
     const t = thTask;
-    let text = $('thText').value.trim();
+    const text = $('thText').value.trim();
     if (!t) return;
     if (!text && !thFiles.length) return say('thMsg', deliver === true ? 'Paste the link of your work first (Drive, Figma, WeTransfer…).' : 'Write something first.', false);
-    $('thSend').disabled = true; $('thDeliver').disabled = true; say('thMsg', 'Sending…', true);
-    // show it straight away; the server catches up behind
-    const tmp = document.createElement('div'); tmp.className = 'msg'; tmp.style.opacity = '.55';
-    tmp.innerHTML = '<div class="av"></div><div><div class="who"></div><div class="tx"></div></div>';
-    tmp.querySelector('.av').textContent = String(data.me.fullName || data.me.name).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
-    tmp.querySelector('.who').textContent = (data.me.fullName || data.me.name) + ' · sending…';
-    tmp.querySelector('.tx').textContent = text + (thFiles.length ? '\n📎 ' + thFiles.map((u) => u.f.name).join(', ') : '');
-    $('thMsgs').append(tmp); $('thMsgs').scrollTop = $('thMsgs').scrollHeight; $('thText').value = '';
-    try {
-      const kind = deliver === true ? 'delivery' : !$('thKindWrap').hidden && $('thKind').checked ? 'brief' : 'reply';
-      if (thFiles.some((u) => !u.mark)) say('thMsg', 'Finishing the upload…', true);
-      const marks = await Promise.all(thFiles.map((u) => u.p.catch(() => { throw new Error(u.f.name + ': ' + (u.err || 'upload failed')); })));
-      text = [text].concat(marks).filter(Boolean).join('\n');
-      const rows = await call('postBrief', token, t.key, {Day: t.Day, Task: t.Task}, kind, text);
-      thFiles = []; paintPicked();
-      paintThread(rows); if (!$('chan').hidden || chRows.length) loadChannels(false); $('thKind').checked = false; say('thMsg', 'Sent ✓', true);
-      const last = rows[rows.length - 1], first = rows.find((r) => r.kind === 'brief'), dl = rows.filter((r) => r.kind === 'delivery').pop();
-      t.brief = {n: rows.length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
-      if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
-      render();
-    } catch (e) { tmp.remove(); if (!$('thText').value) $('thText').value = text; failed(e, 'thMsg'); }
-    $('thSend').disabled = false; $('thDeliver').disabled = false;
+    const kind = deliver === true ? 'delivery' : !$('thKindWrap').hidden && $('thKind').checked ? 'brief' : 'reply';
+    const files = thFiles; thFiles = []; paintPicked();
+    const b = pendingBubble(text, files, $('thMsgs')); thPending.push(b);
+    $('thText').value = ''; $('thKind').checked = false; say('thMsg', '', true); $('thText').focus();
+    (async () => {
+      try {
+        if (files.some((u) => !u.mark)) b.st.textContent = b.st.textContent.replace('🕓', 'uploading… 🕓');
+        const marks = await Promise.all(files.map((u) => u.p.catch(() => { throw new Error(u.f.name + ': ' + (u.err || 'upload failed')); })));
+        const full = [text].concat(marks).filter(Boolean).join('\n');
+        const rows = await call('postBrief', token, t.key, {Day: t.Day, Task: t.Task}, kind, full);
+        thPending = thPending.filter((x) => x !== b);
+        if (thTask === t) { paintThread(rows); thPending.forEach((x) => $('thMsgs').append(x.el)); $('thMsgs').scrollTop = $('thMsgs').scrollHeight; }
+        if (!$('chan').hidden || chRows.length) loadChannels(false);
+        const last = rows[rows.length - 1], first = rows.find((r) => r.kind === 'brief'), dl = rows.filter((r) => r.kind === 'delivery').pop();
+        t.brief = {n: rows.length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
+        if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; if (thTask === t) say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
+        render();
+      } catch (e) {
+        thPending = thPending.filter((x) => x !== b);
+        b.st.textContent = ' · ⚠ not sent'; b.st.style.color = 'var(--red)';
+        if (thTask === t && !$('thText').value) $('thText').value = text;
+        failed(e, 'thMsg');
+      }
+    })();
   }
   $('thSend').addEventListener('click', () => sendThread(false));
   $('thDeliver').addEventListener('click', () => sendThread(true));
-  $('thText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendThread(false); });
+  $('thText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendThread(false); } });
   $('thClose').addEventListener('click', () => { $('thread').hidden = true; thTask = null; });
   $('thread').addEventListener('click', (e) => { if (e.target === $('thread')) { $('thread').hidden = true; thTask = null; } });
 
