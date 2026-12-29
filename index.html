@@ -156,7 +156,7 @@
   .tile.click { cursor: pointer; transition: transform .12s, border-color .12s; }
   .tile.click:hover { transform: translateY(-2px); border-color: var(--lime); }
   .tile.sel { outline: 2px solid var(--lime); outline-offset: 2px; }
-  .tile.flag .v { color: var(--red); }
+  .tile.flag .v { color: var(--red); } .tile.amend .v { color: var(--amber); }
   .tilehint { color: var(--mute); font-size: 12px; margin: 8px 0 0; }
   .fl { display:inline-block; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; margin: 5px 4px 0 0; }
   .fl.urgent { background: var(--red); color:#fff; }
@@ -354,6 +354,7 @@
   <div class="banner" id="briefBanner" hidden></div>
   <div class="tiles" id="tiles">
     <button type="button" class="tile hi click" data-f=""><span class="k">Tasks</span><span class="v" id="tTasks">—</span></button>
+    <button type="button" class="tile amend click" data-f="amend"><span class="k">✏️ Amends</span><span class="v" id="tAm">—</span></button>
     <button type="button" class="tile flag click" data-f="flag"><span class="k">🚩 Flagged</span><span class="v" id="tFl">—</span></button>
     <button type="button" class="tile click" data-f="notstarted"><span class="k">Not started</span><span class="v" id="tNs">—</span></button>
     <button type="button" class="tile click" data-f="onit"><span class="k">On it</span><span class="v" id="tOn">—</span></button>
@@ -639,6 +640,7 @@
     $('tWt').textContent = n('waiting'); $('tDn').textContent = n('done');
     $('tTime').textContent = fmtShort(tasks.reduce((a, t) => a + secsOf(t), 0));
     $('tFl').textContent = tasks.filter((t) => flagsOf(t).length).length;
+    $('tAm').textContent = tasks.reduce((s, t) => s + openAmends(t), 0);
     paintBanner();
     document.querySelectorAll('#tiles .click').forEach((b) => { const on = tileF !== '' && b.dataset.f === tileF; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
     $('tileHint').textContent = tileF ? 'Showing only: ' + TILE_LABEL[tileF] + '. Press Tasks to see everything.' : 'Press a box to see only those tasks.';
@@ -741,7 +743,8 @@
   }
 
   /* ---------- flags and tile filters ---------- */
-  const TILE_LABEL = {nobrief: 'No brief', flag: 'Flagged', notstarted: 'Not started', onit: 'On it', waiting: 'Waiting', done: 'Done'};
+  const openAmends = (t) => (t.brief && t.brief.open) || 0;   // amends sent after the last delivery
+  const TILE_LABEL = {amend: 'Open amends', nobrief: 'No brief', flag: 'Flagged', notstarted: 'Not started', onit: 'On it', waiting: 'Waiting', done: 'Done'};
   const flagsOf = (t) => {
     const out = [], c = String(t.Comment || '');
     if (/urgent/i.test(c)) out.push({k: 'urgent', label: '🚩 Urgent'});
@@ -750,7 +753,7 @@
     if (t.DeadlineISO && t.DeadlineISO < todayIso() && g !== 'done' && g !== 'cancelled') out.push({k: 'late', label: '⏰ Late'});
     return out;
   };
-  const tileMatch = (t) => !tileF || (tileF === 'flag' ? flagsOf(t).length > 0 : tileF === 'nobrief' ? needsBrief(t) : group(t.Status) === tileF);
+  const tileMatch = (t) => !tileF || (tileF === 'amend' ? openAmends(t) > 0 : tileF === 'flag' ? flagsOf(t).length > 0 : tileF === 'nobrief' ? needsBrief(t) : group(t.Status) === tileF);
   const canFlag = (t) => { const r = data.me.role; return r === 'admin' || (r === 'am' && t.AM === data.me.name) || (r === 'creative_director' && t.Dept === 'Creative') || (r === 'art_director' && t.Dept === 'Art'); };
   function flagControl(td, t) {
     const s = document.createElement('select'); s.className = 'flagsel'; s.setAttribute('aria-label', 'Flag ' + t.Task);
@@ -797,11 +800,11 @@
   function briefChip(td, t) {
     const b = document.createElement('button'); b.type = 'button';
     const br = t.brief;
-    const am = br && br.amends ? ' · ✏️ ' + br.amends + (br.amends > 1 ? ' amends' : ' amend') : '';
+    const am = br && br.open ? ' · ✏️ ' + br.open + ' open amend' + (br.open > 1 ? 's' : '') : br && br.amends ? ' · ✏️ ' + br.amends + ' amend' + (br.amends > 1 ? 's' : '') + ' ✓' : '';
     if (br && br.deliveredAt) { b.className = 'bf ok'; b.textContent = '📤 Delivered · ' + hhmm(br.deliveredAt) + ' · ' + br.deliveredBy + (br.n > 1 ? ' · 💬 ' + br.n : ''); }
     else if (br && br.briefAt) { b.className = 'bf ok'; b.textContent = '📝 Brief · ' + hhmm(br.briefAt) + (br.briefBy ? ' · ' + br.briefBy : '') + (br.n > 1 ? ' · 💬 ' + (br.n - 1) : ''); }
     else { b.className = 'bf'; b.textContent = br && br.n ? '💬 ' + br.n + (br.n > 1 ? ' messages' : ' message') : (canFlag(t) ? '✍ Write brief' : '💬 Messages'); }
-    if (am) { b.textContent += am; if (br.lastKind === 'amend') b.className = 'bf wait'; }
+    if (am) { b.textContent += am; if (br.open) b.className = 'bf wait'; }
     b.setAttribute('aria-label', 'Brief and messages for ' + t.Task);
     b.addEventListener('click', () => openThread(t));
     const wrap = document.createElement('div'); wrap.append(b); td.append(wrap);
@@ -1091,8 +1094,9 @@
         if (thTask === t) { paintThread(rows); thPending.forEach((x) => $('thMsgs').append(x.el)); $('thMsgs').scrollTop = $('thMsgs').scrollHeight; }
         if (!$('chan').hidden || chRows.length) loadChannels(false);
         const last = rows[rows.length - 1], first = rows.find((r) => r.kind === 'brief'), dl = rows.filter((r) => r.kind === 'delivery').pop();
-        t.brief = {n: rows.length, amends: rows.filter((r) => r.kind === 'amend').length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
-        if (kind === 'amend') say('thMsg', '✏️ Amend sent · ' + (t.Owner || 'the team') + ' will see it', true);
+        let open = 0; rows.forEach((r) => { if (r.kind === 'amend') open++; if (r.kind === 'delivery') open = 0; });
+        t.brief = {n: rows.length, amends: rows.filter((r) => r.kind === 'amend').length, open, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
+        if (kind === 'amend') { t.Status = data.statuses.find((s) => /^amends?$/i.test(s)) || 'Not Started'; say('thMsg', '✏️ Amend sent · back to ' + t.Status + ' · ' + (t.Owner || 'the team') + ' will see it', true); }
         if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; if (thTask === t) say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
         render();
       } catch (e) {
