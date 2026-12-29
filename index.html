@@ -367,7 +367,7 @@
   <h2><i>✳</i>Tasks</h2>
   <p class="sub">Press ▶ Start when you begin a task. The clock keeps going until you 📤 Deliver: then it stops by itself and the task is marked Done.</p>
   <div class="card"><table>
-    <thead><tr><th>Day</th><th>Team</th><th>Account</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Status</th><th>Time</th><th>Comment</th><th id="actHead" hidden></th></tr></thead>
+    <thead><tr><th>Day</th><th>Team</th><th>Account</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Status</th><th>Time</th><th>Amends</th><th>Comment</th><th id="actHead" hidden></th></tr></thead>
     <tbody id="taskRows"></tbody>
   </table></div>
 
@@ -651,7 +651,7 @@
     const tb = $('taskRows'); tb.replaceChildren();
     const isAdmin = data.me.role === 'admin';
     const shown = tasks.filter(tileMatch);
-    if (!shown.length) msg(tb, isAdmin ? 10 : 9, tileF ? 'No ' + TILE_LABEL[tileF].toLowerCase() + ' tasks in this pick.' : 'Nothing in traffic for this pick.');
+    if (!shown.length) msg(tb, isAdmin ? 11 : 10, tileF ? 'No ' + TILE_LABEL[tileF].toLowerCase() + ' tasks in this pick.' : 'Nothing in traffic for this pick.');
     shown.forEach((t) => {
       const tr = tb.insertRow();
       const fl = flagsOf(t);
@@ -687,6 +687,7 @@
         td.append(sel, note);
       } else pill(td, t.Status, group(t.Status));
       timeCell(tr.insertCell(), t);
+      amendCell(tr.insertCell(), t);
       const cc = cell(tr, t.Comment);
       if (canFlag(t)) flagControl(cc, t);
       if (isAdmin) {
@@ -743,6 +744,13 @@
   }
 
   /* ---------- flags and tile filters ---------- */
+  function amendCell(td, t) {   // how many amends were sent on this task; orange while any is still open
+    const br = t.brief || {}, n = br.amends || 0, open = br.open || 0;
+    if (!n) { td.textContent = '—'; td.className = 'dim'; return; }
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bf ' + (open ? 'wait' : 'ok'); b.style.whiteSpace = 'nowrap';
+    b.textContent = '✏️ ' + n + (open ? ' · ' + open + ' open' : ' ✓'); b.title = n + ' amend' + (n > 1 ? 's' : '') + ' sent' + (open ? ', ' + open + ' not delivered yet' : ', all delivered');
+    b.addEventListener('click', () => openThread(t)); td.append(b);
+  }
   const openAmends = (t) => (t.brief && t.brief.open) || 0;   // amends sent after the last delivery
   const TILE_LABEL = {amend: 'Open amends', nobrief: 'No brief', flag: 'Flagged', notstarted: 'Not started', onit: 'On it', waiting: 'Waiting', done: 'Done'};
   const flagsOf = (t) => {
@@ -800,11 +808,9 @@
   function briefChip(td, t) {
     const b = document.createElement('button'); b.type = 'button';
     const br = t.brief;
-    const am = br && br.open ? ' · ✏️ ' + br.open + ' open amend' + (br.open > 1 ? 's' : '') : br && br.amends ? ' · ✏️ ' + br.amends + ' amend' + (br.amends > 1 ? 's' : '') + ' ✓' : '';
     if (br && br.deliveredAt) { b.className = 'bf ok'; b.textContent = '📤 Delivered · ' + hhmm(br.deliveredAt) + ' · ' + br.deliveredBy + (br.n > 1 ? ' · 💬 ' + br.n : ''); }
     else if (br && br.briefAt) { b.className = 'bf ok'; b.textContent = '📝 Brief · ' + hhmm(br.briefAt) + (br.briefBy ? ' · ' + br.briefBy : '') + (br.n > 1 ? ' · 💬 ' + (br.n - 1) : ''); }
     else { b.className = 'bf'; b.textContent = br && br.n ? '💬 ' + br.n + (br.n > 1 ? ' messages' : ' message') : (canFlag(t) ? '✍ Write brief' : '💬 Messages'); }
-    if (am) { b.textContent += am; if (br.open) b.className = 'bf wait'; }
     b.setAttribute('aria-label', 'Brief and messages for ' + t.Task);
     b.addEventListener('click', () => openThread(t));
     const wrap = document.createElement('div'); wrap.append(b); td.append(wrap);
