@@ -599,11 +599,20 @@
           if (thTask && !$('thread').hidden && !thPending.length) {
             const t = thTask, rows = await call('getThread', token, t.key, {Day: t.Day, Task: t.Task});
             if (thTask === t && !thPending.length && rows.length !== (thCache[t.key] || []).length) paintThread(rows);
-          } else if (!$('chan').hidden && !chPendingN) {
-            const n = chRows.length, ds = JSON.stringify(dmSeen); chSet(await call('getChannels', token)); if ((chRows.length !== n || JSON.stringify(dmSeen) !== ds) && !chPendingN) paintChannels();
+          } else if (!$('chan').hidden && !chPendingN && chMode !== 'ppl') {
+            const n = chRows.length; chSet(await call('getChannels', token)); if (chRows.length !== n && !chPendingN) paintChannels();
           }
         } catch (e) {} finally { busy = false; }
       }, 5000);
+      // DMs: an open chat checks every 2 seconds (new messages and ✓✓ Seen); otherwise every 10 seconds for pop-ups
+      let dmBusy = false, dmLast = 0;
+      setInterval(async () => {
+        if (dmBusy || !token || !data) return;
+        const open = !$('chan').hidden && chMode === 'ppl' && !document.hidden;
+        if (!open && Date.now() - dmLast < 10000) return;
+        dmBusy = true; dmLast = Date.now();
+        try { const changed = dmMerge(await call('dmPoll', token)); if (changed && open && !chPendingN) paintChannels(); } catch (e) {} finally { dmBusy = false; }
+      }, 2000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden && token) poll(); });
     }
     $('whoRole').textContent = me.title || ROLE_LABEL[me.role] || me.role;
@@ -1058,6 +1067,12 @@
     }
     if (top) store.set(k, Math.max(top, last || 0));
   }
+  function dmMerge(x) {
+    const before = chRows.filter((r) => r.Person).length + '|' + JSON.stringify(dmSeen);
+    const rows = chRows.filter((r) => !r.Person).concat(x.rows || []).sort((a, b) => a.at - b.at);
+    chSet({rows, accounts: chAccs, dmSeen: x.dmSeen});
+    return before !== chRows.filter((r) => r.Person).length + '|' + JSON.stringify(dmSeen);
+  }
   async function loadChannels(open) {
     if (!chRows.length) { try { const s = JSON.parse(localStorage.getItem('om_ch_' + data.me.name) || 'null'); if (s) { chRows = s.rows || []; chAccs = s.accounts || []; } } catch (e) {} }
     if (open) { $('chan').hidden = false; if (chRows.length) paintChannels(); if (!chRows.length) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Loading…'})); }
@@ -1069,8 +1084,13 @@
     const text = $('chText').value.trim(); const cur = chList().find((c) => c.key === chOn);
     if (!text || !cur) return;
     const b = pendingBubble(text, null, $('chFeed')); $('chText').value = ''; say('chMsg', '', true); $('chText').focus(); chPendingN++;
-    (chMode === 'ppl' ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))
-      .then((x) => { chPendingN--; chSet(x); if (!chPendingN) paintChannels(); else b.st.textContent = b.st.textContent.replace('🕓', '✓ Delivered'); })
+    const dm = chMode === 'ppl', who = cur.key;
+    (dm ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))
+      .then((x) => {
+        chPendingN--;
+        if (dm) { chRows = chRows.concat({tid: 'dm', author: data.me.name, kind: 'post', text, at: x.at || Date.now(), Person: x.Person || who}); } else chSet(x);
+        if (!chPendingN) paintChannels(); else b.st.textContent = b.st.textContent.replace('🕓', '✓ Delivered');
+      })
       .catch((e) => { chPendingN--; b.st.textContent = ' · ⚠ not sent'; b.st.style.color = 'var(--red)'; if (!$('chText').value) $('chText').value = text; failed(e, 'chMsg'); });
   }
   $('chanBtn').addEventListener('click', () => loadChannels(true));
