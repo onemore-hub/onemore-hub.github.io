@@ -565,8 +565,9 @@
       if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
+    askAlerts();
     if (!pollTimer) {
-      pollTimer = setInterval(() => { if (!document.hidden) poll(); }, 30 * 1000);
+      pollTimer = setInterval(poll, 30 * 1000);   // also in the background, so DMs, briefs and amends pop up
       // Live like Slack: an open chat or channel checks for new messages every few seconds.
       let busy = false;
       setInterval(async () => {
@@ -1011,7 +1012,22 @@
     const seen = store.get(chSeenKey()) || {}; seen[chMode + ':' + chOn] = Date.now(); store.set(chSeenKey(), seen);
     chUnread();
   }
-  function chSet(x) { chRows = x.rows || []; chAccs = x.accounts || []; try { localStorage.setItem('om_ch_' + data.me.name, JSON.stringify(x)); } catch (e) {} }
+  function chSet(x) {
+    chRows = x.rows || []; chAccs = x.accounts || []; try { localStorage.setItem('om_ch_' + data.me.name, JSON.stringify(x)); } catch (e) {}
+    // a new direct message from someone else: sound + pop-up, unless that chat is open on screen
+    const k = 'om_dmseen_' + data.me.username, last = store.get(k), top = chRows.reduce((m, r) => Math.max(m, r.at || 0), 0);
+    if (last) {
+      const fresh = chRows.filter((r) => r.Person && r.at > last && String(r.author).toLowerCase() !== data.me.name.toLowerCase())
+        .filter((r) => document.hidden || $('chan').hidden || chMode !== 'ppl' || chOn !== r.Person);
+      if (fresh.length) {
+        const f = fresh[fresh.length - 1], u = titles[String(f.author).toLowerCase()] || {};
+        const n = {kind: 'brief', title: '💬 ' + (u.fullName || f.author) + (fresh.length > 1 ? ' (' + fresh.length + ' new)' : ''), sub: String(f.text).replace(/\[\[file:[^|\]]+\|([^|\]]*)[^\]]*\]\]/g, '📎 $1').slice(0, 140), at: Date.now(), unread: true, tag: 'dm-' + f.Person};
+        toast(n.title, n.sub); popUp(n); playFor('new', {n: 1});
+        news = [n].concat(news).slice(0, 40); try { store.set('om_news_' + data.me.username, news); paintBell(); } catch (e) {}
+      }
+    }
+    if (top) store.set(k, Math.max(top, last || 0));
+  }
   async function loadChannels(open) {
     if (!chRows.length) { try { const s = JSON.parse(localStorage.getItem('om_ch_' + data.me.name) || 'null'); if (s) { chRows = s.rows || []; chAccs = s.accounts || []; } } catch (e) {} }
     if (open) { $('chan').hidden = false; if (chRows.length) paintChannels(); if (!chRows.length) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Loading…'})); }
@@ -1443,7 +1459,7 @@
         const sk = 'brief|' + id + '|' + b.n;
         if (sent[sk]) return;
         sent[sk] = Date.now();
-        bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true});
+        bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true, tag: 'task-' + id});
       });
       if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
     }
@@ -1467,11 +1483,14 @@
   }
 
   function popUp(f) {
-    try { if (window.Notification && Notification.permission === 'granted') new Notification('One More · ' + f.title, {body: f.sub}); } catch (e) {}
+    if (!window.Notification || Notification.permission !== 'granted') return;
+    const opt = {body: f.sub || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: f.tag || ('om' + Date.now()), renotify: true};
+    const plain = () => { try { new Notification('One More · ' + f.title, opt); } catch (e) {} };
+    try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification('One More · ' + f.title, opt)).catch(plain); else plain(); } catch (e) { plain(); }
   }
 
   async function poll() {
-    if (!token || document.hidden) return;
+    if (!token) return;
     const busy = document.activeElement && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (busy || !$('addPanel').hidden || !$('thread').hidden) return;
     try { await load(true); } catch (e) {}
@@ -1485,6 +1504,14 @@
     $('alertsOn').hidden = !window.Notification || Notification.permission === 'granted';
   });
   $('bellClose').addEventListener('click', () => { $('bellDrawer').hidden = true; paintBell(); });
+  function askAlerts() {
+    if (!window.Notification || Notification.permission !== 'default' || store.get('om_askedalerts')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn lime'; b.id = 'alertsAsk';
+    b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)';
+    b.textContent = '🔔 Turn on notifications for DMs, briefs and amends';
+    b.addEventListener('click', async () => { store.set('om_askedalerts', 1); b.remove(); try { const r = await Notification.requestPermission(); toast(r === 'granted' ? '🔔 Notifications are on' : 'Notifications are blocked', r === 'granted' ? 'You will get DMs, briefs and amends here and on your phone.' : 'Turn them on from the lock icon next to the address.'); } catch (e) {} });
+    document.body.append(b);
+  }
   $('alertsOn').addEventListener('click', async () => {
     try {
       const r = await Notification.requestPermission();
