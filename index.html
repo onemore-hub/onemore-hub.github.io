@@ -600,7 +600,7 @@
             const t = thTask, rows = await call('getThread', token, t.key, {Day: t.Day, Task: t.Task});
             if (thTask === t && !thPending.length && rows.length !== (thCache[t.key] || []).length) paintThread(rows);
           } else if (!$('chan').hidden && !chPendingN) {
-            const n = chRows.length; chSet(await call('getChannels', token)); if (chRows.length !== n && !chPendingN) paintChannels();
+            const n = chRows.length, ds = JSON.stringify(dmSeen); chSet(await call('getChannels', token)); if ((chRows.length !== n || JSON.stringify(dmSeen) !== ds) && !chPendingN) paintChannels();
           }
         } catch (e) {} finally { busy = false; }
       }, 5000);
@@ -944,7 +944,7 @@
     a.append(lab, btn); el.append(a);
   }
   /* ---------- channels: one per account, like Slack ---------- */
-  let chRows = [], chAccs = [], chOn = '', chOnlyDel = false, chMode = 'acc';
+  let chRows = [], chAccs = [], chOn = '', chOnlyDel = false, chMode = 'acc', dmSeen = {}, seenSent = {};
   try { chMode = localStorage.getItem('om_chmode') === 'ppl' ? 'ppl' : 'acc'; } catch (e) {}
   const chSeenKey = () => 'om_chseen_' + data.me.username;
   const chK = (a) => String(a || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -1020,6 +1020,10 @@
       const body = document.createElement('div'); body.style.minWidth = '0';
       const who = document.createElement('div'); who.className = 'who'; who.textContent = a.fullName || m.author;
       const tm = document.createElement('span'); tm.textContent = (a.title ? a.title + ' · ' : '') + new Date(m.at).toLocaleTimeString('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'}); who.append(tm);
+      if (ppl && m.Person && String(m.author).toLowerCase() === data.me.name.toLowerCase()) {   // WhatsApp-style ticks on my DMs
+        const seenIt = (dmSeen[m.Person] || 0) >= m.at, tk = document.createElement('span');
+        tk.textContent = seenIt ? ' ✓✓ Seen' : ' ✓ Delivered'; tk.style.color = seenIt ? '#4FB6FF' : 'var(--mute)'; tk.style.fontWeight = '800'; who.append(tk);
+      }
       if (m.kind === 'brief' || m.kind === 'delivery' || m.kind === 'amend') { const tgg = document.createElement('span'); tgg.className = 'tag' + (m.kind === 'amend' ? ' amend' : ''); tgg.textContent = m.kind === 'brief' ? 'Brief' : m.kind === 'amend' ? '✏️ Amend' : '📤 Delivered'; who.append(tgg); }
       const tx = document.createElement('div'); tx.className = 'tx'; chText(tx, m.text);
       body.append(who, tx);
@@ -1032,10 +1036,14 @@
     });
     feed.scrollTop = feed.scrollHeight;
     const seen = store.get(chSeenKey()) || {}; seen[chMode + ':' + chOn] = Date.now(); store.set(chSeenKey(), seen);
+    if (ppl && chOn && !document.hidden) {
+      const lastIn = rows.filter((r) => String(r.author).toLowerCase() !== data.me.name.toLowerCase()).reduce((mx, r) => Math.max(mx, r.at), 0);
+      if (lastIn && (seenSent[chOn] || 0) < lastIn) { seenSent[chOn] = lastIn; call('markSeen', token, (list.find((c) => c.key === chOn) || {}).name || chOn).catch(() => {}); }
+    }
     chUnread();
   }
   function chSet(x) {
-    chRows = x.rows || []; chAccs = x.accounts || []; try { localStorage.setItem('om_ch_' + data.me.name, JSON.stringify(x)); } catch (e) {}
+    chRows = x.rows || []; chAccs = x.accounts || []; dmSeen = x.dmSeen || dmSeen; try { localStorage.setItem('om_ch_' + data.me.name, JSON.stringify(x)); } catch (e) {}
     // a new direct message from someone else: sound + pop-up, unless that chat is open on screen
     const k = 'om_dmseen_' + data.me.username, last = store.get(k), top = chRows.reduce((m, r) => Math.max(m, r.at || 0), 0);
     if (last) {
@@ -1062,7 +1070,7 @@
     if (!text || !cur) return;
     const b = pendingBubble(text, null, $('chFeed')); $('chText').value = ''; say('chMsg', '', true); $('chText').focus(); chPendingN++;
     (chMode === 'ppl' ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))
-      .then((x) => { chPendingN--; chSet(x); if (!chPendingN) paintChannels(); else b.st.textContent = b.st.textContent.replace('🕓', '✓'); })
+      .then((x) => { chPendingN--; chSet(x); if (!chPendingN) paintChannels(); else b.st.textContent = b.st.textContent.replace('🕓', '✓ Delivered'); })
       .catch((e) => { chPendingN--; b.st.textContent = ' · ⚠ not sent'; b.st.style.color = 'var(--red)'; if (!$('chText').value) $('chText').value = text; failed(e, 'chMsg'); });
   }
   $('chanBtn').addEventListener('click', () => loadChannels(true));
