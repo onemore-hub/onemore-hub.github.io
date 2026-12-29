@@ -167,6 +167,13 @@
   .banner { margin-top: 18px; background: rgba(255,90,90,.12); border: 1px solid var(--red); color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 14px; cursor: pointer; }
   .banner b { color: var(--red); }
   .banner.ok { background: rgba(226,229,27,.08); border-color: var(--lime); cursor: default; } .banner.ok b { color: var(--lime); }
+  .chan .sidewrap { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+  .chan .sidewrap .side { flex: 1; border-right: 0; }
+  #chQ { margin: 0 8px 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: #141414; color: #fff; font: inherit; font-size: 13px; }
+  #chQ:focus { outline: none; border-color: var(--lime); }
+  #chTabs .filt { margin: 10px 8px 8px !important; }
+  .msg.amend { border-left: 3px solid var(--amber); }
+  .tag.amend { background: var(--amber); color: #111; }
   .bf { display:inline-block; margin: 6px 6px 0 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--line); background: transparent; color: #ddd; }
   .bf:hover { border-color: var(--lime); }
   .bf.ok { border-color: var(--lime); color: var(--lime); }
@@ -407,7 +414,7 @@
 </div>
 <div class="chan" id="chan" hidden role="dialog" aria-label="Channels">
   <div class="box">
-    <nav class="side" id="chSide" aria-label="Channels"></nav>
+    <div class="sidewrap"><div id="chTabs"></div><input id="chQ" type="search" placeholder="🔍 Search channels or people" aria-label="Search channels or people" autocomplete="off"><nav class="side" id="chSide" aria-label="Channels"></nav></div>
     <div class="main">
       <div class="hd"><div><h4 id="chTitle">Channels</h4><small id="chSub"></small></div>
         <div class="filt"><button class="tb" id="chAll" type="button">All</button><button class="tb" id="chDel" type="button">📤 Deliveries</button><button class="tb" id="chRef" type="button">Refresh</button><button class="btn" id="chClose" type="button">Close</button></div></div>
@@ -423,7 +430,7 @@
     <div class="ft">
       <textarea id="thText" placeholder="Write the brief or a message… (Enter to send, Shift+Enter for a new line)"></textarea>
       <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <span id="thPicked"></span></span><span>Up to 200 MB a file · kept 90 days</span></div>
-      <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button">📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
+      <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><label id="thAmendWrap" hidden><input type="checkbox" id="thAmend"> ✏️ Send as an amend</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button">📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
     </div>
   </div>
 </div>
@@ -790,9 +797,11 @@
   function briefChip(td, t) {
     const b = document.createElement('button'); b.type = 'button';
     const br = t.brief;
+    const am = br && br.amends ? ' · ✏️ ' + br.amends + (br.amends > 1 ? ' amends' : ' amend') : '';
     if (br && br.deliveredAt) { b.className = 'bf ok'; b.textContent = '📤 Delivered · ' + hhmm(br.deliveredAt) + ' · ' + br.deliveredBy + (br.n > 1 ? ' · 💬 ' + br.n : ''); }
     else if (br && br.briefAt) { b.className = 'bf ok'; b.textContent = '📝 Brief · ' + hhmm(br.briefAt) + (br.briefBy ? ' · ' + br.briefBy : '') + (br.n > 1 ? ' · 💬 ' + (br.n - 1) : ''); }
     else { b.className = 'bf'; b.textContent = br && br.n ? '💬 ' + br.n + (br.n > 1 ? ' messages' : ' message') : (canFlag(t) ? '✍ Write brief' : '💬 Messages'); }
+    if (am) { b.textContent += am; if (br.lastKind === 'amend') b.className = 'bf wait'; }
     b.setAttribute('aria-label', 'Brief and messages for ' + t.Task);
     b.addEventListener('click', () => openThread(t));
     const wrap = document.createElement('div'); wrap.append(b); td.append(wrap);
@@ -820,12 +829,12 @@
     if (!rows.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No brief yet. The account manager writes it here, and everyone on the task can reply.'; box.append(e); }
     rows.forEach((m) => {
       const u = titles[String(m.author).toLowerCase()] || {};
-      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : '');
+      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : m.kind === 'amend' ? ' amend' : '');
       const av = document.createElement('div'); av.className = 'av'; av.textContent = String(u.fullName || m.author).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
       const body = document.createElement('div');
       const who = document.createElement('div'); who.className = 'who'; who.textContent = u.fullName || m.author;
       const tm = document.createElement('span'); tm.textContent = (u.title ? u.title + ' · ' : '') + new Date(m.at).toLocaleString('en-GB', {timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit'}); who.append(tm);
-      if (m.kind === 'brief' || m.kind === 'delivery') { const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = m.kind === 'brief' ? 'Brief' : '📤 Delivered'; who.append(tg); }
+      if (m.kind === 'brief' || m.kind === 'delivery' || m.kind === 'amend') { const tg = document.createElement('span'); tg.className = 'tag' + (m.kind === 'amend' ? ' amend' : ''); tg.textContent = m.kind === 'brief' ? 'Brief' : m.kind === 'amend' ? '✏️ Amend' : '📤 Delivered'; who.append(tg); }
       const tx = document.createElement('div'); tx.className = 'tx';
       String(m.text).split(/(\[\[file:[^\]]+\]\])/g).forEach((part) => {
         const fm = part.match(/^\[\[file:([^|\]]+)\|([^|\]]*)\|(\d+)\|([^\]]*)\]\]$/);
@@ -905,15 +914,13 @@
   const chSeenKey = () => 'om_chseen_' + data.me.username;
   const chK = (a) => String(a || '').toLowerCase().replace(/\s+/g, ' ').trim();
   const LEAD = () => ['admin', 'am', 'creative_director', 'art_director'].includes(data.me.role);
-  function chPeople(r) { if (r.Person) return [r.Person]; const p = String(r.Owner || '').split(/[,&\/]+/).map((x) => x.trim().toLowerCase()).filter(Boolean); const a = String(r.author).toLowerCase(); if (p.indexOf(a) < 0) p.push(a); return p; }
+  function chPeople(r) { return r.Person ? [r.Person] : []; }   // People = direct messages only
   const chOf = (r) => chMode === 'ppl' ? chPeople(r) : (r.Person ? [] : [chK(r.Account)]);
   function chList() {
     if (chMode === 'ppl') {
-      const m = {};
-      chRows.forEach((r) => chPeople(r).forEach((k) => { const o = m[k] || (m[k] = {key: k, name: (titles[k] || {}).name || k, last: 0}); o.last = Math.max(o.last, r.at); }));
-      if (!LEAD()) Object.keys(m).forEach((k) => { if (k !== data.me.name.toLowerCase()) delete m[k]; });
-      const mine = data.me.name.toLowerCase(); if (!m[mine] && !['admin', 'am'].includes(data.me.role)) m[mine] = {key: mine, name: data.me.name, last: 0};
-      if (LEAD()) (data.team || []).forEach((u) => { const k = u.name.toLowerCase(); if (!m[k] && u.role !== 'admin') m[k] = {key: k, name: u.name, last: 0}; });
+      const m = {}, mine = data.me.name.toLowerCase();
+      (data.team || []).forEach((u) => { const k = u.name.toLowerCase(); if (k !== mine) m[k] = {key: k, name: u.name, last: 0}; });
+      chRows.forEach((r) => chPeople(r).forEach((k) => { if (k === mine) return; const o = m[k] || (m[k] = {key: k, name: (titles[k] || {}).name || k, last: 0}); o.last = Math.max(o.last, r.at); }));
       return Object.values(m).sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
     }
     const m = {};
@@ -936,30 +943,35 @@
     });
   }
   function paintChannels() {
-    const list = chList(), per = chUnread(), ppl = chMode === 'ppl';
-    if (!chOn || !list.some((c) => c.key === chOn)) chOn = list.length ? list[0].key : '';
+    const all = chList(), per = chUnread(), ppl = chMode === 'ppl';
+    if (!chOn || !all.some((c) => c.key === chOn)) chOn = all.length ? all[0].key : '';
+    const q = $('chQ').value.trim().toLowerCase();
+    const list = q ? all.filter((c) => { const u = titles[c.key] || {}; return [c.key, c.name, u.fullName, u.title, c.AM].some((x) => String(x || '').toLowerCase().includes(q)); }) : all;
     const tg = document.createElement('div'); tg.className = 'filt'; tg.style.margin = '0 4px 10px';
     [['acc', 'Accounts'], ['ppl', 'People']].forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb' + (chMode === k ? ' go' : ''); b.textContent = l;
-      b.addEventListener('click', () => { chMode = k; chOn = ''; try { localStorage.setItem('om_chmode', k); } catch (e) {} paintChannels(); }); tg.append(b); });
-    $('chSide').replaceChildren(tg, ...list.map((c) => {
+      b.addEventListener('click', () => { chMode = k; chOn = ''; $('chQ').value = ''; try { localStorage.setItem('om_chmode', k); } catch (e) {} paintChannels(); }); tg.append(b); });
+    $('chTabs').replaceChildren(tg);
+    $('chQ').placeholder = ppl ? '🔍 Search people' : '🔍 Search channels';
+    if (!list.length) { $('chSide').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'No match.'})); }
+    else $('chSide').replaceChildren(...list.map((c) => {
       const u = titles[c.key] || {};
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (c.key === chOn ? ' on' : '');
-      const l = document.createElement('span'); l.textContent = '# ' + (ppl ? String(u.name || c.name).toLowerCase().replace(/ /g, '-') : c.key.replace(/ /g, '-'));
+      const l = document.createElement('span'); l.textContent = ppl ? '● ' + (u.fullName || u.name || c.name) : '# ' + c.key.replace(/ /g, '-');
       const sm = document.createElement('small'); sm.textContent = ppl ? (u.title || '') : (c.AM && c.AM !== 'Other' ? 'AM: ' + c.AM : ''); l.append(sm); b.append(l);
       const n = per[c.key]; if (n && c.key !== chOn) { const x = document.createElement('b'); x.textContent = n; b.append(x); }
-      b.addEventListener('click', () => { chOn = c.key; paintChannels(); $('chText').focus(); });
+      b.addEventListener('click', () => { chOn = c.key; $('chQ').value = ''; paintChannels(); $('chText').focus(); });
       return b;
     }));
     const feed = $('chFeed'); feed.replaceChildren();
     const cur = list.find((c) => c.key === chOn);
-    $('chPost').hidden = !cur || (ppl && !LEAD() && chOn !== data.me.name.toLowerCase());
+    $('chPost').hidden = !cur;
     if (!cur) { $('chTitle').textContent = 'Channels'; $('chSub').textContent = ''; feed.append(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Nothing here yet.'})); return; }
     const u = titles[chOn] || {};
     const tag = ppl ? String(u.name || cur.name).toLowerCase().replace(/ /g, '-') : chOn.replace(/ /g, '-');
-    $('chTitle').textContent = '# ' + tag;
-    $('chSub').textContent = ppl ? (u.fullName || cur.name) + (u.title ? ' · ' + u.title : '') + ' · everything on their tasks'
+    $('chTitle').textContent = ppl ? (u.fullName || cur.name) : '# ' + tag;
+    $('chSub').textContent = ppl ? '🔒 Direct message · only you and ' + (u.name || cur.name) + ' can see this' + (u.title ? ' · ' + u.title : '')
       : cur.name + (cur.AM && cur.AM !== 'Other' ? ' · AM: ' + cur.AM : '') + ' · every brief, message and delivery on this account';
-    $('chText').placeholder = 'Message #' + tag;
+    $('chText').placeholder = ppl ? 'Message ' + (u.name || cur.name) : 'Message #' + tag;
     $('chAll').classList.toggle('go', !chOnlyDel); $('chDel').classList.toggle('go', chOnlyDel);
     const rows = chRows.filter((r) => chOf(r).includes(chOn) && (!chOnlyDel || r.kind === 'delivery'));
     if (!rows.length) feed.append(Object.assign(document.createElement('p'), {className: 'empty', textContent: chOnlyDel ? 'No deliveries yet.' : 'No messages yet. Write the first one below.'}));
@@ -968,12 +980,12 @@
       const dl = new Date(m.at).toLocaleDateString('en-GB', {timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'short'});
       if (dl !== lastDay) { lastDay = dl; feed.append(Object.assign(document.createElement('div'), {className: 'dayline', textContent: dl})); }
       const a = titles[String(m.author).toLowerCase()] || {};
-      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : '');
+      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : m.kind === 'amend' ? ' amend' : '');
       const av = document.createElement('div'); av.className = 'av'; av.textContent = String(a.fullName || m.author).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
       const body = document.createElement('div'); body.style.minWidth = '0';
       const who = document.createElement('div'); who.className = 'who'; who.textContent = a.fullName || m.author;
       const tm = document.createElement('span'); tm.textContent = (a.title ? a.title + ' · ' : '') + new Date(m.at).toLocaleTimeString('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'}); who.append(tm);
-      if (m.kind === 'brief' || m.kind === 'delivery') { const tgg = document.createElement('span'); tgg.className = 'tag'; tgg.textContent = m.kind === 'brief' ? 'Brief' : '📤 Delivered'; who.append(tgg); }
+      if (m.kind === 'brief' || m.kind === 'delivery' || m.kind === 'amend') { const tgg = document.createElement('span'); tgg.className = 'tag' + (m.kind === 'amend' ? ' amend' : ''); tgg.textContent = m.kind === 'brief' ? 'Brief' : m.kind === 'amend' ? '✏️ Amend' : '📤 Delivered'; who.append(tgg); }
       const tx = document.createElement('div'); tx.className = 'tx'; chText(tx, m.text);
       body.append(who, tx);
       if (m.key) {
@@ -1004,6 +1016,8 @@
       .catch((e) => { chPendingN--; b.st.textContent = ' · ⚠ not sent'; b.st.style.color = 'var(--red)'; if (!$('chText').value) $('chText').value = text; failed(e, 'chMsg'); });
   }
   $('chanBtn').addEventListener('click', () => loadChannels(true));
+  $('chQ').addEventListener('input', () => paintChannels());
+  $('chQ').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = $('chSide').querySelector('.ch'); if (f) f.click(); } if (e.key === 'Escape') { $('chQ').value = ''; paintChannels(); } });
   $('chClose').addEventListener('click', () => { $('chan').hidden = true; });
   $('chan').addEventListener('click', (e) => { if (e.target === $('chan')) $('chan').hidden = true; });
   $('chRef').addEventListener('click', () => loadChannels(true));
@@ -1019,6 +1033,7 @@
     $('thSub').textContent = t.Day + ' · ' + t.Dept + ' · ' + t.Owner + (t.AM && t.AM !== 'Other' ? ' · AM: ' + t.AM : '') + ' · due ' + t.Deadline;
     const can = canFlag(t);
     $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
+    $('thAmendWrap').hidden = !can; $('thAmend').checked = false;
     $('thDeliver').hidden = !(isMine(t) || data.me.role === 'admin');
     $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
     $('thText').value = ''; $('thMsgs').replaceChildren();
@@ -1062,10 +1077,10 @@
     const text = $('thText').value.trim();
     if (!t) return;
     if (!text && !thFiles.length) return say('thMsg', deliver === true ? 'Paste the link of your work first (Drive, Figma, WeTransfer…).' : 'Write something first.', false);
-    const kind = deliver === true ? 'delivery' : !$('thKindWrap').hidden && $('thKind').checked ? 'brief' : 'reply';
+    const kind = deliver === true ? 'delivery' : !$('thAmendWrap').hidden && $('thAmend').checked ? 'amend' : !$('thKindWrap').hidden && $('thKind').checked ? 'brief' : 'reply';
     const files = thFiles; thFiles = []; paintPicked();
     const b = pendingBubble(text, files, $('thMsgs')); thPending.push(b);
-    $('thText').value = ''; $('thKind').checked = false; say('thMsg', '', true); $('thText').focus();
+    $('thText').value = ''; $('thKind').checked = false; $('thAmend').checked = false; say('thMsg', '', true); $('thText').focus();
     (async () => {
       try {
         if (files.some((u) => !u.mark)) b.st.textContent = b.st.textContent.replace('🕓', 'uploading… 🕓');
@@ -1076,7 +1091,8 @@
         if (thTask === t) { paintThread(rows); thPending.forEach((x) => $('thMsgs').append(x.el)); $('thMsgs').scrollTop = $('thMsgs').scrollHeight; }
         if (!$('chan').hidden || chRows.length) loadChannels(false);
         const last = rows[rows.length - 1], first = rows.find((r) => r.kind === 'brief'), dl = rows.filter((r) => r.kind === 'delivery').pop();
-        t.brief = {n: rows.length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
+        t.brief = {n: rows.length, amends: rows.filter((r) => r.kind === 'amend').length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
+        if (kind === 'amend') say('thMsg', '✏️ Amend sent · ' + (t.Owner || 'the team') + ' will see it', true);
         if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; if (thTask === t) say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
         render();
       } catch (e) {
@@ -1088,6 +1104,8 @@
     })();
   }
   $('thSend').addEventListener('click', () => sendThread(false));
+  $('thAmend').addEventListener('change', () => { if ($('thAmend').checked) $('thKind').checked = false; $('thText').placeholder = $('thAmend').checked ? 'Write the amend: what needs to change…' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)'; });
+  $('thKind').addEventListener('change', () => { if ($('thKind').checked) $('thAmend').checked = false; });
   $('thDeliver').addEventListener('click', () => sendThread(true));
   $('thText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendThread(false); } });
   $('thClose').addEventListener('click', () => { $('thread').hidden = true; thTask = null; });
@@ -1410,7 +1428,7 @@
         const sk = 'brief|' + id + '|' + b.n;
         if (sent[sk]) return;
         sent[sk] = Date.now();
-        bf.push({kind: 'brief', title: (b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true});
+        bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true});
       });
       if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
     }
