@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798556160';
+window.OM_BUILD = '1798559166';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -606,6 +606,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   const owners = (t) => String(t.Owner || '').toLowerCase().split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean);
   const cell = (tr, text, cls) => { const td = tr.insertCell(); td.textContent = text == null ? '' : String(text); if (cls) td.className = cls; return td; };
   const pill = (td, text, g) => { const s = document.createElement('span'); s.className = 'pill g-' + g; s.textContent = text; td.append(s); };
+  const UNFLAG = /^(done|approved|pending (client )?approval)$/i;
+  const unflagText = (c) => String(c || '').replace(/^\s*((urgent+|priority)\b[\s:,\-!·]*)+/i, '').trim();
   const msg = (tb, cols, text) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols; td.className = 'empty'; td.textContent = text; };
 
   function showLogin(err) {
@@ -791,7 +793,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const note = document.createElement('span'); note.className = 'note';
         sel.addEventListener('change', async () => {
           const was = t.Status, now = sel.value;
+          const wasC = t.Comment;
           t.Status = now; sel.className = 'st g-' + group(now); note.textContent = '🕓';   // shows at once, saves behind
+          if (UNFLAG.test(now)) { t.Comment = unflagText(t.Comment); render(); }   // done or pending approval: the flag comes off
           if (group(now) === 'done' && isMine(t)) celebrate(t);
           try {
             const r = await call('setStatus', token, t.key, {Day: t.Day, Task: t.Task}, now);
@@ -800,7 +804,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
           } catch (e) {
             const m = errText(e);
             if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
-            t.Status = was; render(); toast('Not saved', m);
+            t.Status = was; t.Comment = wasC; render(); toast('Not saved', m);
           }
         });
         td.append(sel, note);
@@ -1260,7 +1264,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         let open = 0; rows.forEach((r) => { if (r.kind === 'amend') open++; if (r.kind === 'delivery') open = 0; });
         t.brief = {n: rows.length, amends: rows.filter((r) => r.kind === 'amend').length, open, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
         if (kind === 'amend') { t.Status = data.statuses.find((s) => /^amends?$/i.test(s)) || 'Not Started'; say('thMsg', '✏️ Amend sent · back to ' + t.Status + ' · ' + (t.Owner || 'the team') + ' will see it', true); }
-        if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; if (thTask === t) say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
+        if (kind === 'delivery') { t.Status = 'Done'; t.Comment = unflagText(t.Comment); t.secs = secsOf(t); t.running = []; if (thTask === t) say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
         render();
       } catch (e) {
         thPending = thPending.filter((x) => x !== b);
