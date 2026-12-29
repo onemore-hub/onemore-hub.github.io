@@ -174,6 +174,22 @@
   #chTabs .filt { margin: 10px 8px 8px !important; }
   .msg.amend { border-left: 3px solid var(--amber); }
   .tag.amend { background: var(--amber); color: #111; }
+  #aiBtn { position: fixed; right: 18px; bottom: 18px; z-index: 55; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--lime); color: var(--ink); font-size: 24px; cursor: pointer; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
+  #ai { position: fixed; right: 18px; bottom: 84px; z-index: 56; width: min(400px, calc(100vw - 24px)); height: min(560px, calc(100vh - 120px)); display: flex; flex-direction: column; background: #121212; border: 1px solid var(--lime); border-radius: 18px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  #ai[hidden] { display: none; }
+  #ai .hd { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  #ai .hd b { font-size: 15px; } #ai .hd small { display: block; color: var(--mute); font-size: 11px; }
+  #aiFeed { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #aiFeed .q, #aiFeed .a { max-width: 88%; padding: 8px 11px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-wrap: break-word; }
+  #aiFeed .q { align-self: flex-end; background: var(--lime); color: var(--ink); border-bottom-right-radius: 4px; }
+  #aiFeed .a { align-self: flex-start; background: #1d1d1d; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  #aiFeed .a.err { border-color: var(--red); color: #ffb3b3; }
+  #aiFeed .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  #aiFeed .chips button { background: transparent; border: 1px solid var(--line); color: #ddd; border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  #aiFeed .chips button:hover { border-color: var(--lime); }
+  #ai .ft { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+  #aiText { flex: 1; resize: none; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #0e0e0e; color: #fff; padding: 10px; font: inherit; font-size: 13.5px; }
+  #aiText:focus { outline: none; border-color: var(--lime); }
   .bf { display:inline-block; margin: 6px 6px 0 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--line); background: transparent; color: #ddd; }
   .bf:hover { border-color: var(--lime); }
   .bf.ok { border-color: var(--lime); color: var(--lime); }
@@ -424,6 +440,12 @@
     </div>
   </div>
 </div>
+<button id="aiBtn" type="button" hidden aria-label="Ask the AI helper" title="Ask the AI helper">🤖</button>
+<div id="ai" hidden role="dialog" aria-label="AI helper">
+  <div class="hd"><div><b>🤖 One More helper</b><small>Knows your traffic · ask anything about work</small></div><button class="btn" id="aiClose" type="button">Close</button></div>
+  <div id="aiFeed"></div>
+  <div class="ft"><textarea id="aiText" placeholder="Ask anything… (Enter to send)"></textarea><button class="btn lime" id="aiSend" type="button">Ask</button></div>
+</div>
 <div class="thread" id="thread" hidden role="dialog" aria-label="Brief and messages">
   <div class="box">
     <div class="hd"><div><h4 id="thTitle"></h4><small id="thSub"></small></div><button class="btn" id="thClose" type="button">Close</button></div>
@@ -565,7 +587,7 @@
       if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
-    askAlerts();
+    askAlerts(); $('aiBtn').hidden = false;
     if (!pollTimer) {
       pollTimer = setInterval(poll, 30 * 1000);   // also in the background, so DMs, briefs and amends pop up
       // Live like Slack: an open chat or channel checks for new messages every few seconds.
@@ -1504,6 +1526,35 @@
     $('alertsOn').hidden = !window.Notification || Notification.permission === 'granted';
   });
   $('bellClose').addEventListener('click', () => { $('bellDrawer').hidden = true; paintBell(); });
+  /* ---------- AI helper ---------- */
+  let aiHist = [];
+  function aiBubble(cls, text) { const d = document.createElement('div'); d.className = cls; d.textContent = text; $('aiFeed').append(d); $('aiFeed').scrollTop = $('aiFeed').scrollHeight; return d; }
+  function aiOpen() {
+    $('ai').hidden = false;
+    if (!$('aiFeed').children.length) {
+      aiBubble('a', 'Hi ' + data.me.name + ' 👋 I can see your traffic. Ask me about your tasks, deadlines and amends, or ask me to write a brief, a caption or an email.');
+      const ch = document.createElement('div'); ch.className = 'chips';
+      ['What do I have today?', "What's late or has open amends?", 'Who is free right now?', 'Write a short brief for…'].forEach((q) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = q;
+        b.addEventListener('click', () => { if (q.endsWith('…')) { $('aiText').value = q.slice(0, -1) + ' '; $('aiText').focus(); } else aiAsk(q); }); ch.append(b);
+      });
+      $('aiFeed').append(ch);
+    }
+    $('aiText').focus();
+  }
+  async function aiAsk(q) {
+    q = String(q || $('aiText').value).trim(); if (!q) return;
+    $('aiText').value = ''; aiBubble('q', q);
+    const wait = aiBubble('a', '…'), hist = aiHist.slice(-8);
+    aiHist.push({role: 'me', text: q});
+    try { const a = await call('askAI', token, q, hist); wait.textContent = a.replace(/\*\*(.+?)\*\*/g, '$1'); aiHist.push({role: 'ai', text: a}); }
+    catch (e) { wait.className = 'a err'; wait.textContent = errText(e); aiHist.pop(); }
+    $('aiFeed').scrollTop = $('aiFeed').scrollHeight;
+  }
+  $('aiBtn').addEventListener('click', () => { if ($('ai').hidden) aiOpen(); else $('ai').hidden = true; });
+  $('aiClose').addEventListener('click', () => { $('ai').hidden = true; });
+  $('aiSend').addEventListener('click', () => aiAsk());
+  $('aiText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(); } });
   function askAlerts() {
     if (!window.Notification || Notification.permission !== 'default' || store.get('om_askedalerts')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn lime'; b.id = 'alertsAsk';
