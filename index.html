@@ -589,7 +589,7 @@
     $('personWrap').hidden = !many;
     $('deptWrap').hidden = !many;
     $('amWrap').hidden = me.role !== 'admin';
-    $('weekSec').hidden = me.role === 'team';
+    $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
     const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
     const keepP = $('person').value;
