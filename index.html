@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One More · Traffic Hub</title>
+<meta name="theme-color" content="#0b0b0b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="One More">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
+<script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+
+<base target="_top">
+
+<style>
+  :root { --lime:#E2E51B; --ink:#0B0B0B; --card:#151515; --line:#2A2A2A; --mute:#9A9A9A; --amber:#F5A524; --red:#FF5A5A; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--ink); color:#fff; font-family: "Poppins", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 22px clamp(14px,3vw,36px) 48px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:16px; }
+  .logo { height: 28px; display:block; }
+  .who { display:flex; align-items:center; gap:10px; font-size:13px; color:#ddd; }
+  .badge { background: var(--lime); color: var(--ink); border-radius:999px; padding:3px 10px; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; }
+  button, select, input { font: inherit; }
+  .btn { background: transparent; color:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; font-size:13px; }
+  .btn:hover { border-color: var(--lime); }
+  .btn.lime { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight:800; }
+  h1 { margin: 24px 0 6px; font-size: clamp(28px,5vw,48px); line-height:.95; font-weight:900; text-transform:uppercase; }
+  h1 span { color: var(--lime); }
+  .lede { color:#ddd; margin: 8px 0 0; font-size:14px; }
+  .lede b { color: var(--lime); }
+  h2 { margin: 34px 0 6px; font-size: clamp(18px,3vw,26px); font-weight:900; text-transform:uppercase; }
+  h2 i { font-style:normal; color: var(--lime); margin-right:8px; }
+  .sub { color: var(--mute); font-size: 13px; margin: 0 0 14px; }
+  .filters { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; margin-top: 20px; }
+  .f { display:flex; flex-direction:column; gap:6px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color: var(--mute); }
+  .f select, .f input { background: var(--card); color:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; min-width: 170px; font-size:13px; letter-spacing:0; text-transform:none; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background: var(--card); color:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; font-size:13px; }
+  .chip.on { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight:800; }
+  .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap:10px; margin-top: 18px; }
+  .tile { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .tile .k { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color: var(--mute); }
+  .tile .v { display:block; margin-top:6px; font-size:34px; font-weight:900; line-height:1; }
+  .tile.hi { background: var(--lime); border-color: var(--lime); color: var(--ink); } .tile.hi .k { color:#2b2b00; }
+  .tile.warn .v { color: var(--amber); } .tile.ok .v { color: var(--lime); }
+  .card { background: var(--card); border:1px solid var(--line); border-radius:14px; padding: 14px; margin-top: 12px; overflow-x:auto; }
+  table { width:100%; border-collapse: collapse; font-size:13px; }
+  th { text-align:left; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color: var(--mute); font-weight:600; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  td { padding:9px 10px; border-bottom:1px solid #1f1f1f; vertical-align:top; color:#EDEDED; }
+  td.acc { font-weight:700; color:#fff; white-space:nowrap; } td.dim { color: var(--mute); white-space:nowrap; }
+  tr.grp td { background:#1c1c1c; color: var(--lime); font-weight:900; text-transform:uppercase; letter-spacing:.08em; font-size:12px; }
+  .pill, .st { display:inline-block; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:800; white-space:nowrap; border:0; }
+  .st { appearance:none; -webkit-appearance:none; cursor:pointer; padding-right:22px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 12px) 55%, calc(100% - 8px) 55%; background-size: 4px 4px; background-repeat:no-repeat; }
+  .st option { background:#111; color:#fff; }
+  .g-done { background-color: var(--lime); color: var(--ink); }
+  .g-onit { background-color: #fff; color: var(--ink); }
+  .g-waiting { background-color: rgba(245,165,36,.18); color: var(--amber); }
+  .g-late { background-color: rgba(255,90,90,.18); color: var(--red); }
+  .g-notstarted { background-color: #2A2A2A; color: #CFCFCF; }
+  .g-cancelled { background-color: #1a1a1a; color:#777; }
+  .note { display:block; font-size:11px; color: var(--mute); margin-top:4px; }
+  .empty { color: var(--mute); font-style: italic; }
+  .foot { margin-top: 36px; padding-top: 14px; border-top:1px solid var(--line); color: var(--mute); font-size:12px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+  .foot b { color: var(--lime); }
+  /* login */
+  .login { min-height: 100vh; display:grid; place-items:center; padding: 20px; }
+  .login form { width: min(380px, 100%); background: var(--card); border:1px solid var(--line); border-radius: 18px; padding: 28px; }
+  .login .logo { height: 34px; margin-bottom: 18px; }
+  .login h3 { margin: 0 0 4px; font-size: 22px; font-weight: 900; text-transform: uppercase; }
+  .login h3 span { color: var(--lime); }
+  .login p { margin: 0 0 18px; color: var(--mute); font-size: 13px; }
+  .login label { display:block; font-size: 11px; letter-spacing:.1em; text-transform:uppercase; color: var(--mute); margin: 12px 0 6px; }
+  .login input { width:100%; background:#0f0f0f; color:#fff; border:1px solid var(--line); border-radius: 10px; padding: 11px 12px; font-size: 14px; }
+  .login input:focus { outline: none; border-color: var(--lime); }
+  .login .btn { width:100%; margin-top: 18px; padding: 11px; font-size: 14px; }
+  .err { color: var(--red); font-size: 13px; min-height: 18px; margin-top: 10px; }
+  /* admin */
+  .tools { display:flex; gap:10px; flex-wrap:wrap; margin-top: 22px; }
+  .panel { border-color: var(--lime); padding: 18px; }
+  .panel h3 { margin: 0 0 4px; font-size: 18px; font-weight: 900; text-transform: uppercase; }
+  .panel h3 span { color: var(--lime); }
+  .panel .hint { color: var(--mute); font-size: 12px; margin: 0 0 12px; }
+  .lab { display:inline-block; background: var(--lime); color: var(--ink); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+  table.ed { margin-top: 14px; min-width: 980px; }
+  table.ed td { padding: 6px 4px; border-bottom: 0; }
+  .ed input, .ed select, .grid input, .grid select { width: 100%; background: #0f0f0f; color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; font-size: 13px; }
+  .ed input:focus, .ed select:focus, .grid input:focus, .grid select:focus { outline: none; border-color: var(--lime); }
+  .ed .w-team { width: 100px; } .ed .w-acc { width: 150px; } .ed .w-own { width: 120px; } .ed .w-dl { width: 140px; } .ed .w-st { width: 150px; } .ed .w-x { width: 34px; }
+  .x { background: transparent; border: 1px solid var(--line); color: var(--mute); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+  .x:hover { border-color: var(--red); color: var(--red); }
+  .row-actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top: 12px; }
+  .ok-msg { color: var(--lime); font-size: 13px; } .bad-msg { color: var(--red); font-size: 13px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+  .grid label { display:flex; flex-direction:column; gap:6px; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color: var(--mute); }
+  .grid label.chk { flex-direction: row; align-items: center; text-transform: none; letter-spacing: 0; font-size: 13px; color: #ddd; }
+  .grid label.chk input { width: auto; }
+  .split { border-top: 1px solid var(--line); margin: 18px 0 14px; }
+  .act { white-space: nowrap; }
+  .act button { background: transparent; border: 1px solid var(--line); color: #ddd; border-radius: 8px; padding: 4px 8px; cursor: pointer; font-size: 12px; margin-right: 4px; }
+  .act button:hover { border-color: var(--lime); color: var(--lime); }
+  .act button.sure { border-color: var(--red); color: var(--red); }
+  /* time, team, alerts */
+  .who .nm { display:flex; flex-direction:column; line-height:1.15; text-align:right; }
+  .who .nm small { color: var(--mute); font-size: 11px; }
+  .bell { position: relative; }
+  .bell b { position:absolute; top:-6px; right:-6px; background: var(--lime); color: var(--ink); border-radius:999px; font-size:10px; min-width:18px; height:18px; display:grid; place-items:center; padding:0 4px; }
+  .tm { display:flex; flex-direction:column; gap:6px; min-width: 128px; }
+  .tm .clock { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px; }
+  .tm .clock.live { color: var(--lime); }
+  .tm .clock.live::before { content:'●'; margin-right:5px; animation: blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .tm .btns { display:flex; gap:6px; }
+  .tb { border:1px solid var(--line); background: transparent; color:#fff; border-radius:999px; padding:4px 10px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap; }
+  .tb:hover { border-color: var(--lime); }
+  .tb.go { background: var(--lime); color: var(--ink); border-color: var(--lime); }
+  .tb.fin { border-color: var(--lime); color: var(--lime); }
+  .tb:disabled { opacity:.5; cursor:wait; }
+  .who-run { font-size: 11px; color: var(--lime); }
+  .team { display:grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap:10px; margin-top: 12px; }
+  .pc { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .pc .n { font-weight: 900; font-size: 15px; }
+  .pc .t { color: var(--mute); font-size: 12px; margin-top: 2px; min-height: 15px; }
+  .pc .s { display:flex; gap:14px; margin-top: 10px; font-size: 12px; color:#ddd; }
+  .pc .s b { display:block; font-size: 20px; font-weight: 900; color:#fff; }
+  .pc .s .l b { color: var(--lime); }
+  .pc .bar { height: 5px; background:#262626; border-radius: 99px; margin-top: 10px; overflow:hidden; }
+  .pc .bar i { display:block; height:100%; background: var(--lime); }
+  .pc.on { border-color: var(--lime); }
+  .drawer { position: fixed; top: 64px; right: 16px; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow:auto; background:#121212; border:1px solid var(--lime); border-radius: 16px; padding: 14px; z-index: 40; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .drawer h4 { margin: 0 0 8px; font-size: 14px; font-weight: 900; text-transform: uppercase; }
+  .drawer .it { border-top:1px solid var(--line); padding: 10px 0; font-size: 13px; }
+  .drawer .it small { display:block; color: var(--mute); font-size: 11px; margin-top: 2px; }
+  .drawer .it.new { color: var(--lime); }
+  .drawer ol { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color:#ddd; line-height: 1.6; }
+  .drawer p { font-size: 13px; color:#ddd; margin: 6px 0; }
+  .toasts { position: fixed; bottom: 18px; right: 18px; display:flex; flex-direction:column; gap:8px; z-index: 60; }
+  .toast { background: var(--lime); color: var(--ink); border-radius: 14px; padding: 12px 16px; font-size: 13px; font-weight: 700; max-width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: pop .35s ease-out; }
+  .toast small { display:block; font-weight: 500; }
+  @keyframes pop { from { transform: translateY(20px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 70; }
+  .cele { position: fixed; inset: 0; display:grid; place-items:center; z-index: 65; background: rgba(0,0,0,.55); animation: fade .25s ease-out; cursor: pointer; }
+  @keyframes fade { from { opacity: 0; } }
+  .cele .box { background: var(--lime); color: var(--ink); border-radius: 26px; padding: 30px 34px; text-align:center; width: min(440px, calc(100vw - 40px)); animation: boom .55s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes boom { from { transform: scale(.4) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+  .cele .star { font-size: 54px; line-height: 1; display:inline-block; animation: spin 1.2s ease-out; }
+  @keyframes spin { from { transform: rotate(-180deg) scale(.3); } }
+  .cele h3 { margin: 10px 0 6px; font-size: 30px; font-weight: 900; text-transform: uppercase; line-height: .95; }
+  .cele p { margin: 4px 0; font-size: 14px; }
+  .cele .big { font-size: 22px; font-weight: 900; margin-top: 10px; }
+  .cele .tag { margin-top: 14px; font-size: 12px; font-weight: 700; opacity: .75; }
+  @media (prefers-reduced-motion: reduce) { .cele .box, .cele .star, .toast { animation: none; } .tm .clock.live::before { animation: none; } }
+  button.tile { font: inherit; color: inherit; text-align: left; }
+  button.tile .k { display: block; }
+  .tile.click { cursor: pointer; transition: transform .12s, border-color .12s; }
+  .tile.click:hover { transform: translateY(-2px); border-color: var(--lime); }
+  .tile.sel { outline: 2px solid var(--lime); outline-offset: 2px; }
+  .tile.flag .v { color: var(--red); }
+  .tilehint { color: var(--mute); font-size: 12px; margin: 8px 0 0; }
+  .fl { display:inline-block; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:.06em; margin: 5px 4px 0 0; }
+  .fl.urgent { background: var(--red); color:#fff; }
+  .fl.priority { background: var(--amber); color: var(--ink); }
+  .fl.late { border:1px solid var(--red); color: var(--red); }
+  tr.flagged td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+  .flagsel { background:#0f0f0f; color:#fff; border:1px solid var(--line); border-radius:8px; padding:3px 6px; font-size:12px; }
+  .banner { margin-top: 18px; background: rgba(255,90,90,.12); border: 1px solid var(--red); color: #fff; border-radius: 14px; padding: 12px 16px; font-size: 14px; cursor: pointer; }
+  .banner b { color: var(--red); }
+  .banner.ok { background: rgba(226,229,27,.08); border-color: var(--lime); cursor: default; } .banner.ok b { color: var(--lime); }
+  .bf { display:inline-block; margin: 6px 6px 0 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--line); background: transparent; color: #ddd; }
+  .bf:hover { border-color: var(--lime); }
+  .bf.ok { border-color: var(--lime); color: var(--lime); }
+  .bf.miss { border-color: var(--red); color: var(--red); }
+  .bf.wait { border-color: var(--amber); color: var(--amber); }
+  .thread { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 55; display: grid; place-items: center; }
+  .thread .box { width: min(640px, calc(100vw - 24px)); max-height: 86vh; display: flex; flex-direction: column; background: #121212; border: 1px solid var(--lime); border-radius: 18px; overflow: hidden; }
+  .thread .hd { padding: 14px 18px; border-bottom: 1px solid var(--line); display:flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+  .thread .hd h4 { margin: 0; font-size: 16px; font-weight: 900; } .thread .hd small { color: var(--mute); display:block; margin-top: 3px; font-size: 12px; }
+  .thread .msgs { padding: 12px 18px; overflow: auto; flex: 1; display:flex; flex-direction: column; gap: 14px; min-height: 160px; }
+  .msg { display:flex; gap: 10px; }
+  .msg .av { width: 34px; height: 34px; border-radius: 10px; background: #2a2a2a; display:grid; place-items:center; font-weight: 900; font-size: 13px; flex: none; }
+  .msg.brief .av { background: var(--lime); color: var(--ink); }
+  .msg .who { font-size: 13px; font-weight: 800; } .msg .who span { color: var(--mute); font-weight: 500; font-size: 11px; margin-left: 6px; }
+  .msg .who .tag { display:inline-block; background: var(--lime); color: var(--ink); border-radius: 6px; font-size: 10px; font-weight: 900; padding: 1px 6px; text-transform: uppercase; }
+  .msg .tx { font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; margin-top: 2px; } .msg .tx a { color: var(--lime); }
+  .thread .ft { border-top: 1px solid var(--line); padding: 12px 18px; display:flex; flex-direction: column; gap: 8px; }
+  .thread textarea { width: 100%; min-height: 70px; resize: vertical; background: #0b0b0b; color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; }
+  .thread textarea:focus { outline: none; border-color: var(--lime); }
+  .chan { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 54; display: grid; place-items: center; }
+  .chan .box { width: min(1000px, calc(100vw - 24px)); height: 88vh; display: grid; grid-template-columns: 240px 1fr; background: #121212; border: 1px solid var(--lime); border-radius: 18px; overflow: hidden; }
+  .chan .side { border-right: 1px solid var(--line); overflow: auto; min-height: 0; padding: 14px 10px; display:flex; flex-direction: column; gap: 2px; }
+  .chan .side h5 { margin: 4px 8px 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  .chan .ch { display:flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; background: transparent; color: #ddd; border: 0; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+  .chan .ch:hover { background: #1c1c1c; } .chan .ch.on { background: var(--lime); color: var(--ink); font-weight: 900; }
+  .chan .ch small { color: var(--mute); font-size: 11px; display:block; } .chan .ch.on small { color: #333; }
+  .chan .ch b { background: var(--red); color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 7px; }
+  .chan .main { display:flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .chan .feed { min-height: 0; }
+  .chan .hd { padding: 14px 18px; border-bottom: 1px solid var(--line); display:flex; justify-content: space-between; gap: 10px; align-items: center; }
+  .chan .hd h4 { margin: 0; font-size: 17px; font-weight: 900; } .chan .hd small { color: var(--mute); display:block; font-size: 12px; margin-top: 2px; }
+  .chan .feed { flex: 1; overflow: auto; padding: 12px 18px; display:flex; flex-direction: column; gap: 14px; }
+  .chan .dayline { text-align:center; color: var(--mute); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+  .chan .tk { display:inline-block; margin-top: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 11px; font-weight: 800; color: #ddd; background: transparent; cursor: pointer; }
+  .chan .tk:hover { border-color: var(--lime); color: var(--lime); }
+  .chan .post { border-top: 1px solid var(--line); padding: 10px 18px; display:flex; flex-direction: column; gap: 6px; }
+  .chan .post textarea { width: 100%; resize: none; background: #0b0b0b; color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; }
+  .chan .post textarea:focus { outline: none; border-color: var(--lime); }
+  .chan .post .row { display:flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .chan .filt { display:flex; gap: 6px; flex-wrap: wrap; }
+  @media (max-width: 720px) { .chan .box { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 92vh; } .chan .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; } .chan .side h5 { display:none; } .chan .ch { flex: none; } }
+  .att { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; display:flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; background: #0d0d0d; }
+  .att a { color: var(--lime); font-weight: 800; }
+  .attimg { display:block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: #000; }
+  .chipf { display:inline-flex; align-items:center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; margin: 0 6px 6px 0; }
+  .chipf button { background: transparent; border: 0; color: var(--mute); cursor: pointer; }
+  .thread label.tb { display:inline-block; }
+  .thread .row { display:flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 12px; color: var(--mute); }
+  /* loading screen */
+  .loader { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(11,11,11,.86); backdrop-filter: blur(3px); animation: fade .2s ease-out; }
+  .ld-box { text-align: center; }
+  .ld-box svg { width: 220px; height: 154px; display: block; margin: 0 auto; }
+  .ld-t { margin-top: 10px; font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; }
+  .ld-t span { color: var(--lime); }
+  .ld-s { margin-top: 4px; font-size: 13px; color: var(--mute); }
+  .ld-t i { font-style: normal; display: inline-block; animation: dots 1.2s steps(4) infinite; width: 1.4em; text-align: left; overflow: hidden; vertical-align: bottom; white-space: nowrap; }
+  @keyframes dots { from { width: 0; } to { width: 1.4em; } }
+  .ld-g { display: none; } .loader[data-k="creative"] .g-creative, .loader[data-k="art"] .g-art, .loader[data-k="studio"] .g-studio { display: inline; }
+  .bulb { fill: var(--lime); animation: glow 1.4s ease-in-out infinite; transform-origin: 110px 62px; }
+  @keyframes glow { 0%, 100% { opacity: .35; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
+  .ray { stroke: var(--lime); stroke-width: 5; stroke-linecap: round; animation: ray 1.4s ease-in-out infinite; }
+  @keyframes ray { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+  .idea { fill: #fff; animation: pop2 1.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .idea.b { animation-delay: .3s; } .idea.c { animation-delay: .6s; }
+  @keyframes pop2 { 0%, 100% { transform: scale(.4); opacity: .2; } 50% { transform: scale(1); opacity: 1; } }
+  .sketch { fill: none; stroke: var(--lime); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 330; animation: draw 1.8s ease-in-out infinite; }
+  @keyframes draw { 0% { stroke-dashoffset: 330; } 70%, 100% { stroke-dashoffset: 0; } }
+  .pencil { offset-path: path('M20 110 C 55 40, 85 150, 115 85 S 170 40, 200 100'); offset-rotate: 0deg; animation: pen 1.8s ease-in-out infinite; }
+  @keyframes pen { 0% { offset-distance: 0%; } 70%, 100% { offset-distance: 100%; } }
+  .lens { fill: none; stroke: var(--lime); stroke-width: 6; }
+  .aperture { transform-origin: 110px 80px; animation: spinA 2.4s linear infinite; }
+  @keyframes spinA { to { transform: rotate(360deg); } }
+  .rec { fill: var(--red); animation: blinkR 1s steps(2) infinite; }
+  @keyframes blinkR { 50% { opacity: 0; } }
+  .flash { fill: #fff; opacity: 0; animation: flash 2.4s ease-out infinite; }
+  @keyframes flash { 0%, 80% { opacity: 0; } 84% { opacity: .9; } 100% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .bulb, .ray, .idea, .sketch, .pencil, .aperture, .rec, .flash, .ld-t i { animation: none; } .sketch { stroke-dashoffset: 0; } }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<section class="login" id="login">
+  <form id="loginForm" autocomplete="on">
+    <img class="logo" src="data:image/png;base64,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" alt="one more">
+    <h3>Traffic <span>Hub</span></h3>
+    <p>✳ Sign in with the username and password Ahmed gave you.</p>
+    <label for="u">Username</label>
+    <input id="u" name="username" autocomplete="username" required>
+    <label for="p">Password</label>
+    <input id="p" name="password" type="password" autocomplete="current-password" required>
+    <button class="btn lime" type="submit" id="loginBtn">Sign in</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</section>
+
+<main class="wrap" id="app" hidden>
+  <header class="top">
+    <img class="logo" src="data:image/png;base64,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" alt="one more">
+    <div class="who"><span class="nm"><span id="whoName"></span><small id="whoTitle"></small></span><span class="badge" id="whoRole"></span>
+      <button class="btn bell" id="chanBtn" type="button">💬 Channels<b id="chanN" hidden>0</b></button>
+      <button class="btn bell" id="bellBtn" type="button" aria-label="Notifications">🔔<b id="bellN" hidden>0</b></button>
+      <button class="btn" id="muteBtn" type="button" aria-label="Sounds are on">🔊</button>
+      <button class="btn" id="saveBtn" type="button">☆ Save app</button>
+      <button class="btn" id="refresh" type="button">Refresh</button>
+      <button class="btn" id="logout" type="button">Sign out</button></div>
+  </header>
+
+  <h1 id="hello">Your <span>traffic</span></h1>
+  <p class="lede" id="lede"></p>
+
+  <section id="adminSec" hidden>
+    <div class="tools">
+      <button class="btn lime" id="openAdd" type="button">＋ Add traffic</button>
+      <button class="btn" id="openSetup" type="button">Week setup</button>
+    </div>
+
+    <div class="card panel" id="addPanel" hidden>
+      <h3 id="addTitle">Add <span>traffic</span></h3>
+      <p class="hint" id="addHint">Pick the day, write the tasks, press Save. They go straight into the traffic sheet under that day, with the same look and dropdowns.</p>
+      <div class="filters" id="addTop" style="margin-top:0">
+        <label class="f">Traffic day<input type="date" id="aDate"></label>
+        <div class="f">Goes under<span class="lab" id="aLabel">—</span></div>
+        <label class="f">Carry over open tasks from<select id="aCarry"></select></label>
+      </div>
+      <div style="overflow-x:auto"><table class="ed">
+        <thead><tr><th class="w-team">Team</th><th class="w-acc">Account</th><th>Task / breakdown</th><th class="w-own">Owner</th><th class="w-own">2nd owner</th><th class="w-dl">Deadline</th><th class="w-st">Status</th><th>Comment</th><th class="w-x"></th></tr></thead>
+        <tbody id="aRows"></tbody>
+      </table></div>
+      <div class="row-actions">
+        <button class="btn" id="aMore" type="button">＋ Row</button>
+        <button class="btn lime" id="aSave" type="button">Save to traffic</button>
+        <button class="btn" id="aClose" type="button">Close</button>
+        <span id="aMsg" role="status"></span>
+      </div>
+    </div>
+
+    <div class="card panel" id="setupPanel" hidden>
+      <h3>Week <span>setup</span></h3>
+      <p class="hint">Which tabs the app reads this week. Switch them here instead of opening the sheets.</p>
+      <div class="grid">
+        <label>Traffic sheet ID<input id="sSheet"></label>
+        <label>Creative tab<select id="sCre"></select></label>
+        <label>Art tab<select id="sArt"></select></label>
+        <label>Studio tab<select id="sStu"></select></label>
+        <label>AM meeting tab<input id="sAm" placeholder="AM Meeting 3 Jan"></label>
+      </div>
+      <div class="row-actions"><button class="btn lime" id="sSave" type="button">Save setup</button><span id="sMsg" role="status"></span></div>
+      <div class="split"></div>
+      <h3>Start a <span>new week</span></h3>
+      <p class="hint">Makes "Creative N", "ART N" and "Studio N" with the same layout, puts the first day, and switches the app to them.</p>
+      <div class="grid">
+        <label>Week number<input id="wNum" placeholder="6"></label>
+        <label>Title (row 1)<input id="wTitle" placeholder="January Week 1"></label>
+        <label>First day<input type="date" id="wDate"></label>
+        <label>New month sheet ID (optional)<input id="wSheet" placeholder="Leave empty for the same sheet"></label>
+        <label class="chk"><input type="checkbox" id="wCarry" checked> Carry over open tasks from the last day</label>
+      </div>
+      <div class="row-actions"><button class="btn lime" id="wGo" type="button">Create week</button><button class="btn" id="sClose" type="button">Close</button><span id="wMsg" role="status"></span></div>
+      <div class="split"></div>
+      <h3>Voice <span>lines</span></h3>
+      <p class="hint">Pick the voice clips (om-mine-1.webm, om-new1-2.webm…). For each event the app plays one of them at random.</p>
+      <div class="row-actions"><input type="file" id="vFiles" accept="audio/*" multiple><button class="btn lime" id="vUp" type="button">Upload clips</button><button class="btn" id="vTest" type="button">▶ Test a clip</button><button class="btn" id="vClear" type="button">Remove all clips</button><span id="vMsg" role="status"></span></div>
+      <div class="grid"><label>Or paste the clips here<input id="vPaste" placeholder="Click here and press Ctrl+V"></label></div>
+      <div class="row-actions"><button class="btn lime" id="vPasteUp" type="button">Upload pasted clips</button></div>
+    </div>
+    <datalist id="accList"></datalist>
+  </section>
+
+  <div class="filters">
+    <div class="f">Days<div class="chips" id="dayChips"></div></div>
+    <label class="f" id="deptWrap">Team<select id="dept"><option value="">All teams</option><option value="Creative">Creative</option><option value="Art">Art</option><option value="Studio">Studio</option></select></label>
+    <label class="f" id="personWrap">Person<select id="person"></select></label>
+    <label class="f" id="amWrap">Account manager<select id="am"></select></label>
+    <label class="f">Search<input id="q" placeholder="Account or task"></label>
+  </div>
+
+  <div class="banner" id="briefBanner" hidden></div>
+  <div class="tiles" id="tiles">
+    <button type="button" class="tile hi click" data-f=""><span class="k">Tasks</span><span class="v" id="tTasks">—</span></button>
+    <button type="button" class="tile flag click" data-f="flag"><span class="k">🚩 Flagged</span><span class="v" id="tFl">—</span></button>
+    <button type="button" class="tile click" data-f="notstarted"><span class="k">Not started</span><span class="v" id="tNs">—</span></button>
+    <button type="button" class="tile click" data-f="onit"><span class="k">On it</span><span class="v" id="tOn">—</span></button>
+    <button type="button" class="tile warn click" data-f="waiting"><span class="k">Waiting</span><span class="v" id="tWt">—</span></button>
+    <button type="button" class="tile ok click" data-f="done"><span class="k">Done</span><span class="v" id="tDn">—</span></button>
+    <div class="tile"><div class="k">Time tracked</div><span class="v" id="tTime">—</span></div>
+  </div>
+  <p class="tilehint" id="tileHint">Press a box to see only those tasks.</p>
+
+  <h2><i>✳</i>Tasks</h2>
+  <p class="sub">Press ▶ Start when you begin a task. The clock keeps going until you 📤 Deliver: then it stops by itself and the task is marked Done.</p>
+  <div class="card"><table>
+    <thead><tr><th>Day</th><th>Team</th><th>Account</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Status</th><th>Time</th><th>Comment</th><th id="actHead" hidden></th></tr></thead>
+    <tbody id="taskRows"></tbody>
+  </table></div>
+
+  <section id="teamSec">
+    <h2><i>✳</i>The team</h2>
+    <p class="sub">Everyone's load for the days you picked. Press a card to see only that person's tasks.</p>
+    <div class="team" id="teamCards"></div>
+  </section>
+
+  <section id="weekSec">
+    <h2><i>✳</i>This week by account</h2>
+    <p class="sub">Each task of the week once, with its status on the last day it was in traffic. For the Sunday and Tuesday AM meetings.</p>
+    <div class="card"><table>
+      <thead><tr><th>Account</th><th>Task</th><th>Team</th><th>Owner</th><th>Last in traffic</th><th>Days</th><th>Status</th></tr></thead>
+      <tbody id="weekRows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="calSec">
+    <h2><i>✳</i>Content calendars</h2>
+    <p class="sub">From the Calendar Tracker: counted back from the day each current calendar ends.</p>
+    <div class="card"><table>
+      <thead><tr><th>Account</th><th>AM</th><th>Month</th><th>Covered until</th><th>Start by</th><th>Send to client by</th><th>Where now</th><th>With who</th><th>Status</th></tr></thead>
+      <tbody id="calRows"></tbody>
+    </table></div>
+  </section>
+
+  <footer class="foot"><span>One more brief. One more task. <b>There's always one more.</b></span><span id="loaded"></span></footer>
+</main>
+
+<div class="drawer" id="bellDrawer" hidden>
+  <h4>Notifications</h4>
+  <div id="bellList"></div>
+  <div class="row-actions"><button class="btn" id="alertsOn" type="button">Turn on pop-up alerts</button><button class="btn" id="bellClose" type="button">Close</button></div>
+</div>
+<div class="drawer" id="saveDrawer" hidden>
+  <h4>Save the app</h4>
+  <p><b>On a computer:</b> press <b>Ctrl + D</b> (Mac: <b>⌘ + D</b>) and save it to the bookmarks bar.</p>
+  <p><b>On Android (Chrome):</b></p>
+  <ol><li>Tap ⋮ at the top right.</li><li>Tap <b>Add to Home screen</b>.</li></ol>
+  <p><b>On iPhone (Safari):</b></p>
+  <ol><li>Tap the Share button.</li><li>Tap <b>Add to Home Screen</b>.</li></ol>
+  <p>Keep the app open in a tab during the day: new tasks pop up with a sound and show on 🔔.</p>
+  <div class="row-actions"><button class="btn" id="saveClose" type="button">Close</button></div>
+</div>
+<div class="chan" id="chan" hidden role="dialog" aria-label="Channels">
+  <div class="box">
+    <nav class="side" id="chSide" aria-label="Channels"></nav>
+    <div class="main">
+      <div class="hd"><div><h4 id="chTitle">Channels</h4><small id="chSub"></small></div>
+        <div class="filt"><button class="tb" id="chAll" type="button">All</button><button class="tb" id="chDel" type="button">📤 Deliveries</button><button class="tb" id="chRef" type="button">Refresh</button><button class="btn" id="chClose" type="button">Close</button></div></div>
+      <div class="feed" id="chFeed"></div>
+      <div class="post" id="chPost" hidden><textarea id="chText" rows="2" placeholder="Message"></textarea><div class="row"><span id="chMsg"></span><button class="btn lime" id="chSendB" type="button">Send</button></div></div>
+    </div>
+  </div>
+</div>
+<div class="thread" id="thread" hidden role="dialog" aria-label="Brief and messages">
+  <div class="box">
+    <div class="hd"><div><h4 id="thTitle"></h4><small id="thSub"></small></div><button class="btn" id="thClose" type="button">Close</button></div>
+    <div class="msgs" id="thMsgs"></div>
+    <div class="ft">
+      <textarea id="thText" placeholder="Write the brief or a message… (Ctrl+Enter to send)"></textarea>
+      <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <span id="thPicked"></span></span><span>Up to 200 MB a file · kept 90 days</span></div>
+      <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button">📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
+    </div>
+  </div>
+</div>
+<div class="loader" id="loader" hidden role="status" aria-live="polite">
+  <div class="ld-box">
+    <svg viewBox="0 0 220 154" aria-hidden="true">
+      <g class="ld-g g-creative">
+        <circle class="idea" cx="42" cy="36" r="6"/><circle class="idea b" cx="28" cy="20" r="4"/><circle class="idea c" cx="18" cy="8" r="3"/>
+        <line class="ray" x1="110" y1="8" x2="110" y2="20"/><line class="ray" x1="160" y1="30" x2="150" y2="38"/><line class="ray" x1="60" y1="30" x2="70" y2="38"/><line class="ray" x1="174" y1="66" x2="160" y2="66"/><line class="ray" x1="46" y1="66" x2="60" y2="66"/>
+        <circle class="bulb" cx="110" cy="62" r="34"/>
+        <rect x="96" y="96" width="28" height="12" rx="3" fill="#8a8a8a"/><rect x="99" y="110" width="22" height="8" rx="3" fill="#6a6a6a"/><rect x="103" y="120" width="14" height="6" rx="3" fill="#4a4a4a"/>
+        <path d="M100 64 l6 -10 l4 12 l4 -12 l6 10" fill="none" stroke="#0B0B0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <g class="ld-g g-art">
+        <path class="sketch" d="M20 110 C 55 40, 85 150, 115 85 S 170 40, 200 100"/>
+        <g class="pencil"><g transform="translate(-6,-46) rotate(28)"><rect x="0" y="0" width="12" height="38" rx="2" fill="#fff"/><rect x="0" y="0" width="12" height="8" rx="2" fill="#ff7aa8"/><polygon points="0,38 12,38 6,50" fill="#f3c98b"/><polygon points="4,44 8,44 6,50" fill="#0B0B0B"/></g></g>
+      </g>
+      <g class="ld-g g-studio">
+        <rect x="38" y="44" width="144" height="88" rx="14" fill="#1d1d1d" stroke="#fff" stroke-width="4"/>
+        <rect x="62" y="30" width="40" height="18" rx="5" fill="#fff"/>
+        <circle class="lens" cx="110" cy="88" r="30"/>
+        <g class="aperture"><path d="M110 64 L120 84 L96 80 Z M134 90 L114 98 L118 74 Z M104 112 L100 90 L124 100 Z" fill="var(--lime)"/></g>
+        <circle class="rec" cx="164" cy="60" r="6"/>
+        <rect class="flash" x="0" y="0" width="220" height="154" rx="18"/>
+      </g>
+    </svg>
+    <div class="ld-t" id="ldText"></div>
+    <div class="ld-s" id="ldSub"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<canvas id="confetti" hidden></canvas>
+<div class="cele" id="cele" hidden role="dialog" aria-label="Task done">
+  <div class="box"><span class="star">✳</span><h3 id="celeH"></h3><p id="celeT"></p><div class="big" id="celeTime"></div><div class="tag">One more done. There's always one more.</div></div>
+</div>
+
+<script>
+(function () {
+  const ROLE_LABEL = {admin: 'Admin', creative_director: 'Creative Leader', art_director: 'Art Director', am: 'Account Manager', team: 'Team'};
+  const $ = (id) => document.getElementById(id);
+  let token = null, data = null, picked = [];
+  let offset = 0, titles = {}, pollTimer = null, news = [], audioCtx = null, tileF = '';
+  try { token = localStorage.getItem('om_token') || sessionStorage.getItem('om_token'); } catch (e) {}
+
+  const call = (fn, ...args) => new Promise((resolve, reject) => {
+    if (window.OM_API) {   // the fast page: same functions, over the JSON API
+      fetch(window.OM_API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args})})
+        .then((r) => r.json()).then((x) => x.ok ? resolve(x.r) : reject(new Error(x.err))).catch(() => reject(new Error('No connection. Check your internet and try again.')));
+      return;
+    }
+    if (typeof google === 'undefined' || !google.script) return reject(new Error('This page only works from the web app link (Deploy → Manage deployments → Web app URL ending in /exec), not as a file.'));
+    google.script.run.withSuccessHandler(resolve).withFailureHandler((e) => reject(e))[fn](...args);
+  });
+  const errText = (e) => String((e && e.message) || e).replace(/^Error:\s*/, '');
+  const group = (s) => {
+    s = String(s || '').trim();
+    if (s === 'Done' || s === 'Approved') return 'done';
+    if (s === 'On it') return 'onit';
+    if (/^not started$/i.test(s)) return 'notstarted';
+    if (/^pending|stuck|waiting/i.test(s)) return 'waiting';
+    if (/cancel/i.test(s)) return 'cancelled';
+    return 'notstarted';
+  };
+  const owners = (t) => String(t.Owner || '').toLowerCase().split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean);
+  const cell = (tr, text, cls) => { const td = tr.insertCell(); td.textContent = text == null ? '' : String(text); if (cls) td.className = cls; return td; };
+  const pill = (td, text, g) => { const s = document.createElement('span'); s.className = 'pill g-' + g; s.textContent = text; td.append(s); };
+  const msg = (tb, cols, text) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols; td.className = 'empty'; td.textContent = text; };
+
+  function showLogin(err) {
+    $('app').hidden = true; $('login').hidden = false;
+    $('loginErr').textContent = err || '';
+  }
+
+  $('loginForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    $('loginBtn').disabled = true; $('loginErr').textContent = '';
+    try {
+      const r = await call('login', $('u').value, $('p').value);
+      token = r.token;
+      try { localStorage.setItem('om_token', token); } catch (e) {}
+      $('p').value = '';
+      await load();
+    } catch (e) { $('loginErr').textContent = errText(e); }
+    $('loginBtn').disabled = false;
+  });
+
+  $('logout').addEventListener('click', async () => {
+    try { await call('logout', token); } catch (e) {}
+    token = null; data = null;
+    try { sessionStorage.removeItem('om_token'); localStorage.removeItem('om_token'); localStorage.removeItem('om_last'); } catch (e) {}
+    showLogin('');
+  });
+  $('refresh').addEventListener('click', () => load());
+  ['dept', 'person', 'am'].forEach((id) => $(id).addEventListener('change', render));
+  $('q').addEventListener('input', render);
+
+  async function load(quiet) {
+    if (!token) return showLogin('');
+    // Show the last copy straight away, then bring it up to date quietly.
+    let instant = false;
+    if (!data) {
+      const c = store.get('om_last');
+      if (c && c.token === token && c.data) { try { await loadData(c.data); instant = true; } catch (e) {} }
+    }
+    if (!quiet && !instant) showLoader();
+    try { await loadData(); } finally { if (!quiet && !instant) hideLoader(); }
+  }
+
+  async function loadData(cachedCopy) {
+    $('loaded').textContent = cachedCopy ? 'Updating…' : 'Loading…';
+    try {
+      data = cachedCopy || await call('getData', token);
+      if (!cachedCopy) store.set('om_last', {token, data});
+    } catch (e) {
+      if (/SESSION_EXPIRED/.test(errText(e))) { token = null; return showLogin('Please sign in again.'); }
+      $('loaded').textContent = 'Could not load: ' + errText(e);
+      return;
+    }
+    $('login').hidden = true; $('app').hidden = false;
+    const me = data.me;
+    $('whoName').textContent = me.fullName || me.name;
+    $('whoTitle').textContent = '';
+    offset = (data.now || Date.now()) - Date.now();
+    titles = {}; (data.team || []).forEach((u) => { titles[u.name.toLowerCase()] = u; });
+    $('teamSec').hidden = me.role === 'team';
+    checkNews();
+    if (!cachedCopy) loadChannels(false);
+    rememberKind();
+    if (!sounds) {
+      const sc = store.get('om_sounds2');
+      if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
+      else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
+    }
+    if (!pollTimer) pollTimer = setInterval(poll, 90 * 1000);
+    $('whoRole').textContent = me.title || ROLE_LABEL[me.role] || me.role;
+    $('hello').replaceChildren(document.createTextNode('Hi ' + me.name + ', '), Object.assign(document.createElement('span'), {textContent: 'your traffic'}));
+    if (!picked.length || !picked.every((d) => data.days.includes(d))) picked = data.days.length ? [data.days[data.days.length - 1]] : [];
+    const many = me.role !== 'team';
+    $('personWrap').hidden = !many;
+    $('deptWrap').hidden = !many;
+    $('amWrap').hidden = me.role !== 'admin';
+    $('weekSec').hidden = me.role === 'team';
+    $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
+    const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
+    const keepP = $('person').value;
+    $('person').replaceChildren(new Option('Everyone', ''), ...[...names].sort().map((n) => new Option(n, n)));
+    $('person').value = [...names].includes(keepP) ? keepP : '';
+    const ams = [...new Set(data.tasks.map((t) => t.AM).filter(Boolean))].sort();
+    const keepA = $('am').value;
+    $('am').replaceChildren(new Option('All AMs', ''), ...ams.map((a) => new Option(a, a)));
+    $('am').value = ams.includes(keepA) ? keepA : '';
+    $('loaded').textContent = 'Updated ' + data.loadedAt;
+    const isAdmin = me.role === 'admin';
+    $('adminSec').hidden = !isAdmin;
+    $('actHead').hidden = !isAdmin;
+    if (isAdmin) {
+      $('accList').replaceChildren(...(data.accounts || []).map((a) => new Option(a, a)));
+      if (!$('setupPanel').hidden) fillSetup();
+      if (!$('addPanel').hidden && !editing) fillCarry();
+    }
+    render();
+  }
+
+  function chips() {
+    const box = $('dayChips'); box.replaceChildren();
+    const all = data.days.length > 1 && picked.length === data.days.length;
+    const add = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on); b.textContent = text; b.addEventListener('click', fn); box.append(b); };
+    if (data.days.length > 1) add('Whole week', all, () => { picked = data.days.slice(); render(); });
+    data.days.forEach((d) => add(d, !all && picked.includes(d), () => {
+      let cur = all ? [] : picked.slice();
+      cur = cur.includes(d) ? cur.filter((x) => x !== d) : cur.concat(d);
+      picked = cur.length ? data.days.filter((x) => cur.includes(x)) : [data.days[data.days.length - 1]];
+      render();
+    }));
+  }
+
+  function filtered() {
+    const p = $('person').value.toLowerCase(), am = $('am').value, dp = $('dept').value, q = $('q').value.trim().toLowerCase();
+    return data.tasks.filter((t) => (!dp || t.Dept === dp) && (!p || owners(t).includes(p)) && (!am || t.AM === am) && (!q || (t.Account + ' ' + t.Task).toLowerCase().includes(q)));
+  }
+
+  function render() {
+    if (!data) return;
+    chips();
+    const base = filtered();
+    const tasks = base.filter((t) => picked.includes(t.Day));
+    const n = (g) => tasks.filter((t) => group(t.Status) === g).length;
+    $('tTasks').textContent = tasks.length; $('tNs').textContent = n('notstarted'); $('tOn').textContent = n('onit');
+    $('tWt').textContent = n('waiting'); $('tDn').textContent = n('done');
+    $('tTime').textContent = fmtShort(tasks.reduce((a, t) => a + secsOf(t), 0));
+    $('tFl').textContent = tasks.filter((t) => flagsOf(t).length).length;
+    paintBanner();
+    document.querySelectorAll('#tiles .click').forEach((b) => { const on = tileF !== '' && b.dataset.f === tileF; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+    $('tileHint').textContent = tileF ? 'Showing only: ' + TILE_LABEL[tileF] + '. Press Tasks to see everything.' : 'Press a box to see only those tasks.';
+    const label = data.days.length > 1 && picked.length === data.days.length ? 'this week' : picked.join(' + ');
+    $('lede').replaceChildren(document.createTextNode(label + ': '), Object.assign(document.createElement('b'), {textContent: tasks.length}),
+      document.createTextNode(' tasks, '), Object.assign(document.createElement('b'), {textContent: n('notstarted')}), document.createTextNode(' not started yet.'));
+
+    const tb = $('taskRows'); tb.replaceChildren();
+    const isAdmin = data.me.role === 'admin';
+    const shown = tasks.filter(tileMatch);
+    if (!shown.length) msg(tb, isAdmin ? 10 : 9, tileF ? 'No ' + TILE_LABEL[tileF].toLowerCase() + ' tasks in this pick.' : 'Nothing in traffic for this pick.');
+    shown.forEach((t) => {
+      const tr = tb.insertRow();
+      const fl = flagsOf(t);
+      if (fl.length) tr.className = 'flagged';
+      cell(tr, t.Day, 'dim'); cell(tr, t.Dept, 'dim'); cell(tr, t.Account, 'acc');
+      const tc = cell(tr, t.Task);
+      if (fl.length) { const br = document.createElement('div'); fl.forEach((f) => { const s = document.createElement('span'); s.className = 'fl ' + f.k; s.textContent = f.label; br.append(s); }); tc.append(br); }
+      briefChip(tc, t);
+      const oc = cell(tr, t.Owner); oc.title = owners(t).map((o) => titles[o] ? titles[o].fullName + (titles[o].title ? ' · ' + titles[o].title : '') : o).join('\n');
+      cell(tr, t.Deadline, 'dim');
+      const td = tr.insertCell();
+      if (t.canEdit) {
+        const sel = document.createElement('select');
+        sel.className = 'st g-' + group(t.Status);
+        sel.setAttribute('aria-label', 'Status of ' + t.Task);
+        (data.statuses.includes(t.Status) ? data.statuses : [t.Status].concat(data.statuses)).forEach((s) => sel.append(new Option(s, s)));
+        sel.value = t.Status;
+        const note = document.createElement('span'); note.className = 'note';
+        sel.addEventListener('change', async () => {
+          const was = t.Status, now = sel.value;
+          note.textContent = 'Saving…'; sel.disabled = true;
+          try {
+            const r = await call('setStatus', token, t.key, {Day: t.Day, Task: t.Task}, now);
+            t.Status = now; sel.className = 'st g-' + group(now); note.textContent = 'Saved ✓';
+            if (r && r.secs != null) { t.secs = r.secs; t.running = (t.running || []).filter((x) => x.name !== data.me.name); }
+            if (group(now) === 'done' && isMine(t)) celebrate(t);
+            render();
+          } catch (e) {
+            const m = errText(e);
+            if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+            sel.value = was; note.textContent = 'Not saved: ' + m;
+          }
+          sel.disabled = false;
+        });
+        td.append(sel, note);
+      } else pill(td, t.Status, group(t.Status));
+      timeCell(tr.insertCell(), t);
+      const cc = cell(tr, t.Comment);
+      if (canFlag(t)) flagControl(cc, t);
+      if (isAdmin) {
+        const act = tr.insertCell(); act.className = 'act';
+        const ed = document.createElement('button'); ed.type = 'button'; ed.textContent = 'Edit'; ed.setAttribute('aria-label', 'Edit ' + t.Task);
+        ed.addEventListener('click', () => openEdit(t));
+        const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete ' + t.Task);
+        let armed = false;
+        del.addEventListener('click', async () => {
+          if (!armed) { armed = true; del.textContent = 'Sure?'; del.classList.add('sure'); setTimeout(() => { armed = false; del.textContent = 'Delete'; del.classList.remove('sure'); }, 4000); return; }
+          del.disabled = true; del.textContent = 'Deleting…';
+          try { await call('deleteTask', token, t.key, {Day: t.Day, Task: t.Task}); await load(); }
+          catch (e) { if (/SESSION_EXPIRED/.test(errText(e))) { token = null; return showLogin('Please sign in again.'); } del.disabled = false; del.textContent = 'Delete'; alertRow(act, errText(e)); }
+        });
+        act.append(ed, del);
+      }
+    });
+
+    if (!$('teamSec').hidden) renderTeam(base);
+
+    if (!$('weekSec').hidden) {
+      const byKey = new Map();
+      base.forEach((t) => {
+        const k = [t.AM || 'Other', t.Account, t.Task].join('|');
+        const prev = byKey.get(k);
+        if (!prev) byKey.set(k, {t, n: 1});
+        else { prev.n += 1; if (data.days.indexOf(t.Day) >= data.days.indexOf(prev.t.Day)) prev.t = t; }
+      });
+      const rows = [...byKey.values()].sort((a, b) => (a.t.AM || 'Other').localeCompare(b.t.AM || 'Other') || a.t.Account.localeCompare(b.t.Account));
+      const wb = $('weekRows'); wb.replaceChildren();
+      if (!rows.length) msg(wb, 7, 'Nothing this week.');
+      let last = null;
+      rows.forEach(({t, n}) => {
+        const am = t.AM || 'Other';
+        if (am !== last) { last = am; const g = wb.insertRow(); g.className = 'grp'; const c = g.insertCell(); c.colSpan = 7; c.textContent = am + ' · ' + rows.filter((r) => (r.t.AM || 'Other') === am).length + ' tasks'; }
+        const tr = wb.insertRow();
+        cell(tr, t.Account, 'acc'); cell(tr, t.Task); cell(tr, t.Dept, 'dim'); cell(tr, t.Owner); cell(tr, t.Day, 'dim'); cell(tr, n, 'dim');
+        pill(tr.insertCell(), t.Status, group(t.Status));
+      });
+    }
+
+    if (!$('calSec').hidden) {
+      const cb = $('calRows'); cb.replaceChildren();
+      const am = $('am').value;
+      const cals = data.calendars.filter((c) => !am || c.AM === am);
+      if (!cals.length) msg(cb, 9, 'No calendars yet.');
+      cals.forEach((c) => {
+        const tr = cb.insertRow();
+        cell(tr, c.Account, 'acc'); cell(tr, c.AM, 'dim'); cell(tr, c.Month, 'dim'); cell(tr, c.CoveredUntil, 'dim'); cell(tr, c.StartBy, 'dim'); cell(tr, c.SendBy, 'dim'); cell(tr, c.WhereNow); cell(tr, c.WithWho);
+        const d = String(c.Done || '');
+        pill(tr.insertCell(), d, /Done/.test(d) ? 'done' : /Late/.test(d) ? 'late' : /With client|Not in traffic/.test(d) ? 'waiting' : /In progress/.test(d) ? 'onit' : 'notstarted');
+      });
+    }
+  }
+
+  /* ---------- flags and tile filters ---------- */
+  const TILE_LABEL = {nobrief: 'No brief', flag: 'Flagged', notstarted: 'Not started', onit: 'On it', waiting: 'Waiting', done: 'Done'};
+  const flagsOf = (t) => {
+    const out = [], c = String(t.Comment || '');
+    if (/urgent/i.test(c)) out.push({k: 'urgent', label: '🚩 Urgent'});
+    if (/priorit/i.test(c)) out.push({k: 'priority', label: '⚑ Priority'});
+    const g = group(t.Status);
+    if (t.DeadlineISO && t.DeadlineISO < todayIso() && g !== 'done' && g !== 'cancelled') out.push({k: 'late', label: '⏰ Late'});
+    return out;
+  };
+  const tileMatch = (t) => !tileF || (tileF === 'flag' ? flagsOf(t).length > 0 : tileF === 'nobrief' ? needsBrief(t) : group(t.Status) === tileF);
+  const canFlag = (t) => { const r = data.me.role; return r === 'admin' || (r === 'am' && t.AM === data.me.name) || (r === 'creative_director' && t.Dept === 'Creative') || (r === 'art_director' && t.Dept === 'Art'); };
+  function flagControl(td, t) {
+    const s = document.createElement('select'); s.className = 'flagsel'; s.setAttribute('aria-label', 'Flag ' + t.Task);
+    [['', '⚐ No flag'], ['Urgent', '🚩 Urgent'], ['Priority', '⚑ Priority']].forEach(([v, l]) => s.append(new Option(l, v)));
+    const c = String(t.Comment || '');
+    s.value = /urgent/i.test(c) ? 'Urgent' : /priorit/i.test(c) ? 'Priority' : '';
+    const wrap = document.createElement('div'); wrap.style.marginTop = t.Comment ? '6px' : '0'; wrap.append(s); td.append(wrap);
+    s.addEventListener('change', async () => {
+      s.disabled = true;
+      try {
+        const r = await call('setFlag', token, t.key, {Day: t.Day, Task: t.Task}, s.value);
+        t.Comment = r.comment; render();
+        if (s.value) toast(s.value === 'Urgent' ? '🚩 Flagged urgent' : '⚑ Marked priority', t.Account + ' · ' + t.Task);
+      } catch (e) {
+        const m = errText(e);
+        if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+        toast('Not saved', m); s.disabled = false;
+      }
+    });
+  }
+  document.querySelectorAll('#tiles .click').forEach((b) => b.addEventListener('click', () => {
+    tileF = b.dataset.f === tileF ? '' : b.dataset.f;
+    render();
+    $('taskRows').closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }));
+
+  /* ---------- briefs ---------- */
+  const cairoHour = () => Number(new Intl.DateTimeFormat('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', hour12: false}).format(new Date()));
+  const todayLabel = () => labelOf(todayIso());
+  const firstOf = (t) => {
+    if (firstOf.d !== data) {
+      firstOf.d = data; firstOf.m = {};
+      data.tasks.forEach((x) => { const k = x.tid || nid(x), i = data.days.indexOf(x.Day); if (!(k in firstOf.m) || i < firstOf.m[k]) firstOf.m[k] = i; });
+    }
+    return firstOf.m[t.tid || nid(t)];
+  };
+  // A brief is only expected on the day a task first lands in the traffic: a task carried over from an earlier day already had its brief.
+  const needsBrief = () => false; // no 'missing brief' warnings: a task only shows its brief once the AM sends it
+  const hhmm = (ms) => {
+    const day = (d) => new Intl.DateTimeFormat('en-CA', {timeZone: 'Africa/Cairo'}).format(d);
+    const tm = new Date(ms).toLocaleTimeString('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'});
+    return day(new Date(ms)) === day(new Date()) ? tm : new Date(ms).toLocaleDateString('en-GB', {timeZone: 'Africa/Cairo', weekday: 'short'}) + ' ' + tm;
+  };
+  function briefChip(td, t) {
+    const b = document.createElement('button'); b.type = 'button';
+    const br = t.brief;
+    if (br && br.deliveredAt) { b.className = 'bf ok'; b.textContent = '📤 Delivered · ' + hhmm(br.deliveredAt) + ' · ' + br.deliveredBy + (br.n > 1 ? ' · 💬 ' + br.n : ''); }
+    else if (br && br.briefAt) { b.className = 'bf ok'; b.textContent = '📝 Brief · ' + hhmm(br.briefAt) + (br.briefBy ? ' · ' + br.briefBy : '') + (br.n > 1 ? ' · 💬 ' + (br.n - 1) : ''); }
+    else { b.className = 'bf'; b.textContent = br && br.n ? '💬 ' + br.n + (br.n > 1 ? ' messages' : ' message') : (canFlag(t) ? '✍ Write brief' : '💬 Messages'); }
+    b.setAttribute('aria-label', 'Brief and messages for ' + t.Task);
+    b.addEventListener('click', () => openThread(t));
+    const wrap = document.createElement('div'); wrap.append(b); td.append(wrap);
+  }
+  function paintBanner() {
+    const el = $('briefBanner'), r = data.me.role;
+    if (true) { el.hidden = true; return; }
+    const miss = data.tasks.filter((t) => needsBrief(t) && (r !== 'am' || t.AM === data.me.name));
+    if (!miss.length) {
+      el.hidden = !data.tasks.some((t) => t.Day === todayLabel()); el.className = 'banner ok';
+      el.replaceChildren(document.createTextNode('✅ '), Object.assign(document.createElement('b'), {textContent: 'All briefs are in'}), document.createTextNode(' for ' + todayLabel() + '.'));
+      return;
+    }
+    const by = {}; miss.forEach((t) => { by[t.AM || 'Other'] = (by[t.AM || 'Other'] || 0) + 1; });
+    const late = cairoHour() >= 11;
+    el.hidden = false; el.className = 'banner';
+    el.replaceChildren(document.createTextNode(late ? '⚠ ' : '📝 '), Object.assign(document.createElement('b'), {textContent: miss.length + (miss.length > 1 ? ' tasks' : ' task') + (late ? (miss.length > 1 ? ' still have no brief' : ' still has no brief') : (miss.length > 1 ? ' need a brief before 11:00' : ' needs a brief before 11:00'))}),
+      document.createTextNode(' · ' + Object.entries(by).map(([a, n]) => a + ' ' + n).join(' · ') + '  →  press to see them'));
+  }
+  $('briefBanner').addEventListener('click', () => { if ($('briefBanner').classList.contains('ok')) return; tileF = 'nobrief'; render(); $('taskRows').closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  let thTask = null;
+  const linkify = (el, text) => { String(text).split(/(https?:\/\/\S+)/g).forEach((p, i) => { if (i % 2) { const a = document.createElement('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p; el.append(a); } else el.append(document.createTextNode(p)); }); };
+  function paintThread(rows) {
+    const box = $('thMsgs'); box.replaceChildren();
+    if (!rows.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No brief yet. The account manager writes it here, and everyone on the task can reply.'; box.append(e); }
+    rows.forEach((m) => {
+      const u = titles[String(m.author).toLowerCase()] || {};
+      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : '');
+      const av = document.createElement('div'); av.className = 'av'; av.textContent = String(u.fullName || m.author).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+      const body = document.createElement('div');
+      const who = document.createElement('div'); who.className = 'who'; who.textContent = u.fullName || m.author;
+      const tm = document.createElement('span'); tm.textContent = (u.title ? u.title + ' · ' : '') + new Date(m.at).toLocaleString('en-GB', {timeZone: 'Africa/Cairo', weekday: 'short', hour: '2-digit', minute: '2-digit'}); who.append(tm);
+      if (m.kind === 'brief' || m.kind === 'delivery') { const tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = m.kind === 'brief' ? 'Brief' : '📤 Delivered'; who.append(tg); }
+      const tx = document.createElement('div'); tx.className = 'tx';
+      String(m.text).split(/(\[\[file:[^\]]+\]\])/g).forEach((part) => {
+        const fm = part.match(/^\[\[file:([^|\]]+)\|([^|\]]*)\|(\d+)\|([^\]]*)\]\]$/);
+        if (fm && Date.now() - m.at > 90 * 864e5) { const g = document.createElement('div'); g.className = 'att'; g.textContent = '📎 ' + fm[2] + ' · removed after 90 days'; tx.append(g); }
+        else if (fm) attachment(tx, fm[1], fm[2], Number(fm[3]), fm[4]); else if (part.trim()) linkify(tx, part.replace(/^\n+|\n+$/g, ''));
+      });
+      body.append(who, tx); d.append(av, body); box.append(d);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+  let thFiles = [];
+  const kb = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+  function paintPicked() {
+    $('thPicked').replaceChildren(...thFiles.map((f, i) => {
+      const s = document.createElement('span'); s.className = 'chipf'; s.textContent = '📎 ' + f.name + ' · ' + kb(f.size);
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.addEventListener('click', () => { thFiles.splice(i, 1); paintPicked(); }); s.append(x); return s;
+    }));
+  }
+  $('thFile').addEventListener('change', () => { thFiles = thFiles.concat([...$('thFile').files]); $('thFile').value = ''; paintPicked(); });
+  function attachment(el, id, name, size, mime) {
+    const a = document.createElement('div'); a.className = 'att';
+    const lab = document.createElement('span'); lab.textContent = '📎 ' + name + ' · ' + kb(size);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tb go'; btn.textContent = /^image\//.test(mime) ? 'Preview' : 'Open';
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = 'Loading…';
+      try {
+        const parts = []; let off = 0, f = {done: false};
+        while (!f.done) {
+          f = await call('getFileChunk', token, thTask.key, {Day: thTask.Day, Task: thTask.Task}, id, off);
+          const bin = atob(f.b64), arr = new Uint8Array(bin.length);
+          for (let k = 0; k < bin.length; k++) arr[k] = bin.charCodeAt(k);
+          parts.push(arr); off += arr.length;
+          btn.textContent = 'Loading ' + Math.min(100, Math.round(off / (f.size || 1) * 100)) + '%';
+          if (!arr.length) break;
+        }
+        const blob = new Blob(parts, {type: f.mime});
+        const url = URL.createObjectURL(blob);
+        if (/^image\//.test(f.mime)) { const img = document.createElement('img'); img.src = url; img.className = 'attimg'; img.alt = name; a.append(img); }
+        else if (/^video\//.test(f.mime)) { const v = document.createElement('video'); v.src = url; v.controls = true; v.className = 'attimg'; a.append(v); }
+        const dl = document.createElement('a'); dl.href = url; dl.download = name; dl.target = '_blank'; dl.rel = 'noopener'; dl.textContent = '⬇ Download'; a.append(dl);
+        btn.remove();
+      } catch (e) { btn.disabled = false; btn.textContent = 'Try again'; say('thMsg', errText(e), false); }
+    });
+    a.append(lab, btn); el.append(a);
+  }
+  /* ---------- channels: one per account, like Slack ---------- */
+  let chRows = [], chAccs = [], chOn = '', chOnlyDel = false, chMode = 'acc';
+  try { chMode = localStorage.getItem('om_chmode') === 'ppl' ? 'ppl' : 'acc'; } catch (e) {}
+  const chSeenKey = () => 'om_chseen_' + data.me.username;
+  const chK = (a) => String(a || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const LEAD = () => ['admin', 'am', 'creative_director', 'art_director'].includes(data.me.role);
+  function chPeople(r) { if (r.Person) return [r.Person]; const p = String(r.Owner || '').split(/[,&\/]+/).map((x) => x.trim().toLowerCase()).filter(Boolean); const a = String(r.author).toLowerCase(); if (p.indexOf(a) < 0) p.push(a); return p; }
+  const chOf = (r) => chMode === 'ppl' ? chPeople(r) : (r.Person ? [] : [chK(r.Account)]);
+  function chList() {
+    if (chMode === 'ppl') {
+      const m = {};
+      chRows.forEach((r) => chPeople(r).forEach((k) => { const o = m[k] || (m[k] = {key: k, name: (titles[k] || {}).name || k, last: 0}); o.last = Math.max(o.last, r.at); }));
+      if (!LEAD()) Object.keys(m).forEach((k) => { if (k !== data.me.name.toLowerCase()) delete m[k]; });
+      const mine = data.me.name.toLowerCase(); if (!m[mine] && !['admin', 'am'].includes(data.me.role)) m[mine] = {key: mine, name: data.me.name, last: 0};
+      if (LEAD()) (data.team || []).forEach((u) => { const k = u.name.toLowerCase(); if (!m[k] && u.role !== 'admin') m[k] = {key: k, name: u.name, last: 0}; });
+      return Object.values(m).sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
+    }
+    const m = {};
+    chAccs.forEach((a) => { m[chK(a.name)] = {name: a.name, AM: a.AM, last: 0}; });
+    chRows.forEach((r) => { const o = !r.Person && m[chK(r.Account)]; if (o) o.last = Math.max(o.last, r.at); });
+    return Object.values(m).map((o) => Object.assign(o, {key: chK(o.name)})).sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
+  }
+  function chUnread() {
+    const seen = store.get(chSeenKey()) || {};
+    const per = {}; let total = 0; const live = new Set(chList().map((c) => c.key));
+    chRows.forEach((r) => { if (r.author === data.me.name) return; let hit = false; chOf(r).forEach((k) => { if (live.has(k) && r.at > (seen[chMode + ':' + k] || 0)) { per[k] = (per[k] || 0) + 1; hit = true; } }); if (hit) total++; });
+    $('chanN').textContent = total > 99 ? '99+' : total; $('chanN').hidden = !total;
+    return per;
+  }
+  function chText(tx, text) {
+    String(text).split(/(\[\[file:[^\]]+\]\])/g).forEach((part) => {
+      const fm = part.match(/^\[\[file:([^|\]]+)\|([^|\]]*)\|(\d+)\|([^\]]*)\]\]$/);
+      if (fm) { const g = document.createElement('div'); g.className = 'att'; g.textContent = '📎 ' + fm[2] + ' · ' + kb(Number(fm[3])); tx.append(g); }
+      else if (part.trim()) linkify(tx, part.replace(/^\n+|\n+$/g, ''));
+    });
+  }
+  function paintChannels() {
+    const list = chList(), per = chUnread(), ppl = chMode === 'ppl';
+    if (!chOn || !list.some((c) => c.key === chOn)) chOn = list.length ? list[0].key : '';
+    const tg = document.createElement('div'); tg.className = 'filt'; tg.style.margin = '0 4px 10px';
+    [['acc', 'Accounts'], ['ppl', 'People']].forEach(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb' + (chMode === k ? ' go' : ''); b.textContent = l;
+      b.addEventListener('click', () => { chMode = k; chOn = ''; try { localStorage.setItem('om_chmode', k); } catch (e) {} paintChannels(); }); tg.append(b); });
+    $('chSide').replaceChildren(tg, ...list.map((c) => {
+      const u = titles[c.key] || {};
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (c.key === chOn ? ' on' : '');
+      const l = document.createElement('span'); l.textContent = '# ' + (ppl ? String(u.name || c.name).toLowerCase().replace(/ /g, '-') : c.key.replace(/ /g, '-'));
+      const sm = document.createElement('small'); sm.textContent = ppl ? (u.title || '') : (c.AM && c.AM !== 'Other' ? 'AM: ' + c.AM : ''); l.append(sm); b.append(l);
+      const n = per[c.key]; if (n && c.key !== chOn) { const x = document.createElement('b'); x.textContent = n; b.append(x); }
+      b.addEventListener('click', () => { chOn = c.key; paintChannels(); $('chText').focus(); });
+      return b;
+    }));
+    const feed = $('chFeed'); feed.replaceChildren();
+    const cur = list.find((c) => c.key === chOn);
+    $('chPost').hidden = !cur || (ppl && !LEAD() && chOn !== data.me.name.toLowerCase());
+    if (!cur) { $('chTitle').textContent = 'Channels'; $('chSub').textContent = ''; feed.append(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Nothing here yet.'})); return; }
+    const u = titles[chOn] || {};
+    const tag = ppl ? String(u.name || cur.name).toLowerCase().replace(/ /g, '-') : chOn.replace(/ /g, '-');
+    $('chTitle').textContent = '# ' + tag;
+    $('chSub').textContent = ppl ? (u.fullName || cur.name) + (u.title ? ' · ' + u.title : '') + ' · everything on their tasks'
+      : cur.name + (cur.AM && cur.AM !== 'Other' ? ' · AM: ' + cur.AM : '') + ' · every brief, message and delivery on this account';
+    $('chText').placeholder = 'Message #' + tag;
+    $('chAll').classList.toggle('go', !chOnlyDel); $('chDel').classList.toggle('go', chOnlyDel);
+    const rows = chRows.filter((r) => chOf(r).includes(chOn) && (!chOnlyDel || r.kind === 'delivery'));
+    if (!rows.length) feed.append(Object.assign(document.createElement('p'), {className: 'empty', textContent: chOnlyDel ? 'No deliveries yet.' : 'No messages yet. Write the first one below.'}));
+    let lastDay = '';
+    rows.forEach((m) => {
+      const dl = new Date(m.at).toLocaleDateString('en-GB', {timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'short'});
+      if (dl !== lastDay) { lastDay = dl; feed.append(Object.assign(document.createElement('div'), {className: 'dayline', textContent: dl})); }
+      const a = titles[String(m.author).toLowerCase()] || {};
+      const d = document.createElement('div'); d.className = 'msg' + (m.kind === 'brief' || m.kind === 'delivery' ? ' brief' : '');
+      const av = document.createElement('div'); av.className = 'av'; av.textContent = String(a.fullName || m.author).split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+      const body = document.createElement('div'); body.style.minWidth = '0';
+      const who = document.createElement('div'); who.className = 'who'; who.textContent = a.fullName || m.author;
+      const tm = document.createElement('span'); tm.textContent = (a.title ? a.title + ' · ' : '') + new Date(m.at).toLocaleTimeString('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit'}); who.append(tm);
+      if (m.kind === 'brief' || m.kind === 'delivery') { const tgg = document.createElement('span'); tgg.className = 'tag'; tgg.textContent = m.kind === 'brief' ? 'Brief' : '📤 Delivered'; who.append(tgg); }
+      const tx = document.createElement('div'); tx.className = 'tx'; chText(tx, m.text);
+      body.append(who, tx);
+      if (m.key) {
+        const tk = document.createElement('button'); tk.type = 'button'; tk.className = 'tk'; tk.textContent = '↗ ' + (ppl ? m.Account + ' · ' : '') + m.Task + (ppl ? '' : ' · ' + m.Owner) + ' · ' + m.Day;
+        tk.addEventListener('click', () => { const t = data.tasks.filter((x) => (x.tid || nid(x)) === m.tid).pop() || data.tasks.find((x) => x.key === m.key && x.Day === m.Day); if (t) openThread(t); });
+        body.append(tk);
+      }
+      d.append(av, body); feed.append(d);
+    });
+    feed.scrollTop = feed.scrollHeight;
+    const seen = store.get(chSeenKey()) || {}; seen[chMode + ':' + chOn] = Date.now(); store.set(chSeenKey(), seen);
+    chUnread();
+  }
+  function chSet(x) { chRows = x.rows || []; chAccs = x.accounts || []; }
+  async function loadChannels(open) {
+    if (open) { $('chan').hidden = false; if (!chRows.length) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Loading…'})); }
+    try { chSet(await call('getChannels', token)); } catch (e) { if (open) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'bad-msg', textContent: String(e.message || e)})); return; }
+    if (!$('chan').hidden) paintChannels(); else chUnread();
+  }
+  async function chSend() {
+    const text = $('chText').value.trim(); const cur = chList().find((c) => c.key === chOn);
+    if (!text || !cur) return;
+    $('chSendB').disabled = true; say('chMsg', 'Sending…', true);
+    try { chSet(await (chMode === 'ppl' ? call('postPerson', token, cur.name, text) : call('postChannel', token, cur.name, text))); $('chText').value = ''; say('chMsg', '', true); paintChannels(); }
+    catch (e) { failed(e, 'chMsg'); }
+    $('chSendB').disabled = false;
+  }
+  $('chanBtn').addEventListener('click', () => loadChannels(true));
+  $('chClose').addEventListener('click', () => { $('chan').hidden = true; });
+  $('chan').addEventListener('click', (e) => { if (e.target === $('chan')) $('chan').hidden = true; });
+  $('chRef').addEventListener('click', () => loadChannels(true));
+  $('chAll').addEventListener('click', () => { chOnlyDel = false; paintChannels(); });
+  $('chDel').addEventListener('click', () => { chOnlyDel = true; paintChannels(); });
+  $('chSendB').addEventListener('click', chSend);
+  $('chText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chSend(); } });
+  async function openThread(t) {
+    thTask = t; thFiles = []; paintPicked();
+    $('thTitle').textContent = t.Account + ' · ' + t.Task;
+    $('thSub').textContent = t.Day + ' · ' + t.Dept + ' · ' + t.Owner + (t.AM && t.AM !== 'Other' ? ' · AM: ' + t.AM : '') + ' · due ' + t.Deadline;
+    const can = canFlag(t);
+    $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
+    $('thDeliver').hidden = !(isMine(t) || data.me.role === 'admin');
+    $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Ctrl+Enter to send)';
+    $('thText').value = ''; say('thMsg', 'Loading…', true); $('thMsgs').replaceChildren();
+    $('thread').hidden = false; $('thText').focus();
+    try { paintThread(await call('getThread', token, t.key, {Day: t.Day, Task: t.Task})); say('thMsg', '', true); } catch (e) { failed(e, 'thMsg'); }
+  }
+  // Sends the file straight from the browser to Drive (much faster). Returns false if the browser is not allowed to.
+  function putDirect(url, file, onPct) {
+    return new Promise((done) => {
+      try {
+        const x = new XMLHttpRequest();
+        x.open('PUT', url, true);
+        x.upload.onprogress = (e) => { if (e.lengthComputable) onPct(Math.round(e.loaded / e.total * 100)); };
+        x.onload = () => done(x.status === 200 || x.status === 201);
+        x.onerror = () => done(false);
+        x.onabort = () => done(false);
+        x.send(file);
+      } catch (e) { done(false); }
+    });
+  }
+  async function sendThread(deliver) {
+    const t = thTask;
+    let text = $('thText').value.trim();
+    if (!t) return;
+    if (!text && !thFiles.length) return say('thMsg', deliver === true ? 'Paste the link of your work first (Drive, Figma, WeTransfer…).' : 'Write something first.', false);
+    $('thSend').disabled = true; $('thDeliver').disabled = true; say('thMsg', 'Sending…', true);
+    try {
+      const kind = deliver === true ? 'delivery' : !$('thKindWrap').hidden && $('thKind').checked ? 'brief' : 'reply';
+      const big = thFiles.find((f) => f.size > 200 * 1024 * 1024);
+      if (big) throw new Error(big.name + ' is bigger than 200 MB: paste a Drive or WeTransfer link for it instead.');
+      const marks = [];
+      for (let i = 0; i < thFiles.length; i++) {
+        const f = thFiles[i], seen = {Day: t.Day, Task: t.Task};
+        const label = 'Uploading ' + (thFiles.length > 1 ? (i + 1) + ' of ' + thFiles.length + ': ' : '') + f.name + ' · ';
+        const meta = {name: f.name, mime: f.type || 'application/octet-stream', size: f.size};
+        let up = await call('startUpload', token, t.key, seen, meta, location.origin);
+        let r = {done: false};
+        if (up.direct) {
+          const sent = await putDirect(up.direct, f, (p) => say('thMsg', label + p + '%', true));
+          if (sent) r = await call('finishUpload', token, up.uploadId);
+          if (!r.done) up = await call('startUpload', token, t.key, seen, meta, '');
+        }
+        for (let off = 0; off < f.size && !r.done; off += up.chunk) {
+          say('thMsg', 'Uploading ' + (thFiles.length > 1 ? (i + 1) + ' of ' + thFiles.length + ': ' : '') + f.name + ' · ' + Math.round(off / f.size * 100) + '%', true);
+          r = await call('uploadChunk', token, up.uploadId, off, await toB64(f.slice(off, off + up.chunk)));
+        }
+        if (!r.done) throw new Error('The upload of ' + f.name + ' did not finish. Please try again.');
+        marks.push('[[file:' + r.id + '|' + r.name + '|' + r.size + '|' + r.mime + ']]');
+      }
+      text = [text].concat(marks).filter(Boolean).join('\n');
+      const rows = await call('postBrief', token, t.key, {Day: t.Day, Task: t.Task}, kind, text);
+      thFiles = []; paintPicked();
+      paintThread(rows); if (!$('chan').hidden || chRows.length) loadChannels(false); $('thText').value = ''; $('thKind').checked = false; say('thMsg', 'Sent ✓', true);
+      const last = rows[rows.length - 1], first = rows.find((r) => r.kind === 'brief'), dl = rows.filter((r) => r.kind === 'delivery').pop();
+      t.brief = {n: rows.length, briefAt: first ? first.at : 0, briefBy: first ? first.author : '', deliveredAt: dl ? dl.at : 0, deliveredBy: dl ? dl.author : '', lastBy: last.author, lastAt: last.at, lastText: last.text, lastKind: last.kind};
+      if (kind === 'delivery') { t.Status = 'Done'; t.secs = secsOf(t); t.running = []; say('thMsg', 'Delivered ✓ Done · clock stopped' + (t.AM && t.AM !== 'Other' ? ' · ' + t.AM + ' will review it.' : ''), true); celebrate(t); }
+      render();
+    } catch (e) { failed(e, 'thMsg'); }
+    $('thSend').disabled = false; $('thDeliver').disabled = false;
+  }
+  $('thSend').addEventListener('click', () => sendThread(false));
+  $('thDeliver').addEventListener('click', () => sendThread(true));
+  $('thText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) sendThread(false); });
+  $('thClose').addEventListener('click', () => { $('thread').hidden = true; thTask = null; });
+  $('thread').addEventListener('click', (e) => { if (e.target === $('thread')) { $('thread').hidden = true; thTask = null; } });
+
+  /* ---------- loading screen: a bulb for Creative, a pencil for Art, a camera for Studio ---------- */
+  const LOAD_COPY = {
+    creative: [['Brainstorming', 'Cooking up your traffic'], ['Thinking', 'One big idea coming up'], ['Writing', 'Polishing the copy']],
+    art: [['Sketching', 'Drawing your traffic'], ['Designing', 'Picking the right shade of lime'], ['Drawing', 'Almost on the artboard']],
+    studio: [['Rolling', 'Lights, camera, traffic'], ['Shooting', 'Take one coming up'], ['Editing', 'Cutting the best frames']],
+  };
+  function loaderKind() {
+    let k = null;
+    try { k = localStorage.getItem('om_kind'); } catch (e) {}
+    return k && LOAD_COPY[k] ? k : pick(Object.keys(LOAD_COPY));
+  }
+  function rememberKind() {
+    const me = data.me;
+    let k = me.role === 'creative_director' ? 'creative' : me.role === 'art_director' ? 'art' : null;
+    if (!k && me.role === 'team') {
+      const n = {Creative: 0, Art: 0, Studio: 0};
+      data.tasks.filter(isMine).forEach((t) => { n[t.Dept] = (n[t.Dept] || 0) + 1; });
+      const top = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      if (n[top]) k = top.toLowerCase();
+    }
+    try { if (k) localStorage.setItem('om_kind', k); else localStorage.removeItem('om_kind'); } catch (e) {}
+  }
+  let loaderAt = 0;
+  function showLoader() {
+    const k = loaderKind(), [t, s] = pick(LOAD_COPY[k]);
+    $('loader').dataset.k = k;
+    $('ldText').replaceChildren(Object.assign(document.createElement('span'), {textContent: t}), Object.assign(document.createElement('i'), {textContent: '...'}));
+    $('ldSub').textContent = s;
+    $('loader').hidden = false; loaderAt = Date.now();
+  }
+  function hideLoader() { setTimeout(() => { $('loader').hidden = true; }, Math.max(0, 900 - (Date.now() - loaderAt))); }
+
+  /* ---------- time tracking ---------- */
+  const nowMs = () => Date.now() + offset;
+  const isMine = (t) => owners(t).includes(String(data.me.name).toLowerCase());
+  const myRun = (t) => (t.running || []).find((r) => r.name === data.me.name);
+  const secsOf = (t) => (t.secs || 0) + (t.running || []).reduce((a, r) => a + Math.max(0, (nowMs() - r.since) / 1000), 0);
+  const fmtClock = (sec) => { sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60; return (h ? h + ':' : '') + String(m).padStart(h ? 2 : 1, '0') + ':' + String(x).padStart(2, '0'); };
+  const fmtShort = (sec) => { const m = Math.round(sec / 60); if (!m) return sec > 0 ? '<1m' : '0m'; const h = Math.floor(m / 60); return (h ? h + 'h ' : '') + (m % 60) + 'm'; };
+  const fmtLong = (sec) => { const m = Math.max(1, Math.round(sec / 60)); const h = Math.floor(m / 60), r = m % 60; return (h ? h + (h === 1 ? ' hour' : ' hours') + (r ? ' ' : '') : '') + (r ? r + (r === 1 ? ' minute' : ' minutes') : ''); };
+
+  function timeCell(td, t) {
+    const box = document.createElement('div'); box.className = 'tm';
+    const clk = document.createElement('span'); clk.className = 'clock';
+    clk.dataset.tkey = t.key;
+    box.append(clk);
+    const others = (t.running || []).filter((r) => r.name !== data.me.name);
+    if (others.length) { const w = document.createElement('span'); w.className = 'who-run'; w.textContent = '● ' + others.map((r) => r.name).join(', ') + ' working'; box.append(w); }
+    if (isMine(t) && group(t.Status) !== 'done' && group(t.Status) !== 'cancelled') {
+      const btns = document.createElement('div'); btns.className = 'btns';
+      const running = !!myRun(t);
+      const fin = document.createElement('button'); fin.type = 'button'; fin.className = 'tb fin'; fin.textContent = '📤 Deliver'; fin.setAttribute('aria-label', 'Deliver: ' + t.Task);
+      fin.title = 'Send your work: the clock stops and the task is marked Done';
+      fin.addEventListener('click', () => openThread(t));
+      if (!running) {
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'tb go';
+        go.textContent = t.secs ? '▶ Resume' : '▶ Start'; go.setAttribute('aria-label', 'Start ' + t.Task);
+        go.addEventListener('click', () => timer(t, 'start', [go, fin]));
+        btns.append(go);
+      }
+      btns.append(fin); box.append(btns);
+    }
+    td.append(box);
+    paintClock(clk, t);
+  }
+
+  function paintClock(el, t) {
+    const live = (t.running || []).length > 0;
+    const sec = secsOf(t);
+    el.className = 'clock' + (live ? ' live' : '');
+    el.textContent = live ? fmtClock(sec) : (sec ? fmtShort(sec) : '—');
+  }
+
+  setInterval(() => {
+    if (!data) return;
+    const byKey = {}; data.tasks.forEach((t) => { byKey[t.key] = t; });
+    document.querySelectorAll('.clock[data-tkey]').forEach((el) => { const t = byKey[el.dataset.tkey]; if (t && (t.running || []).length) paintClock(el, t); });
+  }, 1000);
+
+  async function timer(t, what, btns) {
+    btns.forEach((b) => { b.disabled = true; });
+    try {
+      const seen = {Day: t.Day, Task: t.Task};
+      if (what === 'start') {
+        const r = await call('startTimer', token, t.key, seen);
+        if (r.since) t.running = (t.running || []).concat({name: data.me.name, since: r.since});
+        t.Status = r.status;
+        toast('Clock started ⏱', t.Account + ' · ' + t.Task + ': it stops when you deliver');
+      } else {
+        const r = await call('stopTimer', token, t.key, seen, what === 'done');
+        t.secs = r.secs; t.running = (t.running || []).filter((q) => q.name !== data.me.name);
+        t.Status = r.status;
+        if (what === 'done') celebrate(t);
+      }
+      render();
+    } catch (e) {
+      const m = errText(e);
+      if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+      btns.forEach((b) => { b.disabled = false; });
+      toast('Not saved', m);
+    }
+  }
+
+  /* ---------- celebration ---------- */
+  function celebrate(t) {
+    const first = String(data.me.fullName || data.me.name).split(' ')[0];
+    $('celeH').textContent = 'Congrats, ' + first + '!';
+    $('celeT').textContent = t.Account + ' · ' + t.Task;
+    const sec = secsOf(t);
+    $('celeTime').textContent = sec > 0 ? 'Done in ' + fmtLong(sec) : 'Done ✓';
+    $('cele').hidden = false;
+    playFor('mine');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) confetti();
+    clearTimeout(celebrate.t); celebrate.t = setTimeout(() => { $('cele').hidden = true; }, 4500);
+  }
+  $('cele').addEventListener('click', () => { $('cele').hidden = true; });
+
+  function confetti() {
+    const c = $('confetti'); c.hidden = false;
+    const ctx = c.getContext('2d');
+    const W = c.width = innerWidth, H = c.height = innerHeight;
+    const cols = ['#E2E51B', '#FFFFFF', '#0B0B0B', '#E2E51B', '#F5F7A0'];
+    const ps = Array.from({length: 160}, () => ({x: W / 2 + (Math.random() - .5) * 120, y: H / 2, vx: (Math.random() - .5) * 16, vy: -Math.random() * 16 - 4,
+      s: 5 + Math.random() * 7, r: Math.random() * 6, vr: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)], star: Math.random() < .25}));
+    const t0 = performance.now();
+    (function frame(t) {
+      ctx.clearRect(0, 0, W, H);
+      ps.forEach((p) => {
+        p.vy += .38; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+        if (p.star) { ctx.font = 'bold ' + (p.s * 2.4) + 'px sans-serif'; ctx.fillText('✳', -p.s, p.s); }
+        else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (t - t0 < 3200) requestAnimationFrame(frame); else { ctx.clearRect(0, 0, W, H); c.hidden = true; }
+    })(t0);
+  }
+
+  let muted = false, sounds = null;
+  try { muted = localStorage.getItem('om_mute') === '1'; } catch (e) {}
+  // one fixed line for each moment, so every sound always means the same thing
+  const LINES = {
+    mine: ['Yaaay! Task done. Great job!'],
+    new1: ['Heads up! A new task just landed.'],
+    newN: ["You've got {n} new tasks. Let's go!"],
+    done: ['Nice! {acc} is done.'],
+    client: ['The client just replied!'],
+  };
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function tone(notes, type) {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    notes.forEach(([f, t, d, v]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'triangle'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+      const at = audioCtx.currentTime + t;
+      g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(v || 0.18, at + .02); g.gain.exponentialRampToValueAtTime(0.0001, at + d);
+      o.start(at); o.stop(at + d + .05);
+    });
+  }
+  const VOICE_PREF = [/Ava.*Natural/i, /Emma.*Natural/i, /Jenny.*Natural/i, /Aria.*Natural/i, /Michelle.*Natural/i, /Sonia.*Natural/i, /Libby.*Natural/i,
+    /Natural/i, /^Google US English$/i, /Google UK English Female/i, /Samantha/i, /Karen/i, /Moira/i];
+  function bestVoice() {
+    const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter((x) => /^en/i.test(x.lang) && !/male\b(?<!female)|david|mark|guy|george|ryan|christopher|eric|roger|steffan|andrew|brian|davis|tony|jason|thomas|william|liam|connor|mitchell|prabhat|james/i.test(x.name));
+    for (const re of VOICE_PREF) { const v = vs.find((x) => re.test(x.name)); if (v) return v; }
+    return vs.find((x) => !/zira|hazel|susan/i.test(x.name)) || vs[0] || null;
+  }
+  function arabicVoice() {
+    const vs = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter((x) => /^ar/i.test(x.lang));
+    return vs.find((x) => /Salma/i.test(x.name)) || vs.find((x) => /ar-EG/i.test(x.lang) && /Natural|Online/i.test(x.name) && !/Shakir/i.test(x.name)) ||
+      vs.find((x) => /Natural|Online/i.test(x.name)) || vs.find((x) => /Hoda/i.test(x.name)) || vs.find((x) => /ar-EG/i.test(x.lang)) || vs[0] || null;
+  }
+  function speak(key, rep, delay) {
+    try {
+      if (!window.speechSynthesis) return;
+      const ar = null;
+      const v = bestVoice();
+      let text = LINES[key][0];
+      Object.keys(rep || {}).forEach((k) => { text = text.replace('{' + k + '}', rep[k]); });
+      const u = new SpeechSynthesisUtterance(text);
+      if (v) { u.voice = v; u.lang = ar ? 'ar-EG' : v.lang; }
+      u.rate = ar ? (/Natural|Online/i.test(ar.name) ? 1.08 : 0.98) : 1.02; u.pitch = ar && !/Natural|Online/i.test(ar.name) ? 1.12 : 1.05;
+      setTimeout(() => { speechSynthesis.cancel(); speechSynthesis.speak(u); }, delay || 0);
+    } catch (e) {}
+  }
+  function voice(key, rep, delay) {
+    const list = sounds && sounds[key];
+    if (list && list.length) {
+      setTimeout(() => { try { const a = new Audio(list[0]); a.play().catch(() => speak(key, rep, 0)); } catch (e) {} }, delay || 0);
+    } else speak(key, rep, delay);
+  }
+  function playFor(kind, info) {
+    if (muted) return;
+    info = info || {};
+    try {
+      if (kind === 'mine') { tone([[523, 0, .18], [659, .12, .18], [784, .24, .18], [1047, .36, .5, .22], [1319, .5, .6, .16]]); voice('mine', {}, 650); }
+      else if (kind === 'new') { tone([[880, 0, .35, .2], [660, .22, .5, .2]], 'sine'); }   // everyday news: just the chime
+      else if (kind === 'done') { tone([[988, 0, .12], [1319, .09, .3]], 'square'); voice('done', {acc: info.acc || 'a task'}, 400); }
+      else if (kind === 'client') { tone([[740, 0, .2], [740, .25, .2], [988, .5, .4]], 'sine'); }
+      else tone([[660, 0, .15], [880, .1, .25]]);
+    } catch (e) {}
+  }
+  function chime() { playFor('tick'); }
+  function paintMute() {
+    $('muteBtn').textContent = muted ? '🔇' : '🔊';
+    $('muteBtn').setAttribute('aria-label', muted ? 'Sounds are off' : 'Sounds are on');
+    $('muteBtn').title = muted ? 'Sounds are off' : 'Sounds are on';
+  }
+  paintMute();
+  $('muteBtn').addEventListener('click', () => {
+    muted = !muted;
+    try { localStorage.setItem('om_mute', muted ? '1' : '0'); } catch (e) {}
+    paintMute();
+    if (!muted) playFor('new', {n: 1});
+  });
+  if (window.speechSynthesis) speechSynthesis.getVoices();
+
+  function toast(title, sub) {
+    const d = document.createElement('div'); d.className = 'toast'; d.textContent = title;
+    if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); }
+    $('toasts').append(d);
+    setTimeout(() => d.remove(), 6000);
+  }
+
+  /* ---------- the team ---------- */
+  function renderTeam(base) {
+    const tasks = base.filter((t) => picked.includes(t.Day));
+    const per = new Map();
+    tasks.forEach((t) => owners(t).forEach((o) => {
+      const p = per.get(o) || {n: 0, done: 0, secs: 0, live: false};
+      p.n++; if (group(t.Status) === 'done') p.done++;
+      p.secs += secsOf(t) / owners(t).length;
+      if ((t.running || []).some((r) => r.name.toLowerCase() === o)) p.live = true;
+      per.set(o, p);
+    }));
+    const box = $('teamCards'); box.replaceChildren();
+    const sel = $('person').value.toLowerCase();
+    const names = [...per.keys()].sort((a, b) => per.get(b).n - per.get(a).n);
+    if (!names.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No one in traffic for this pick.'; box.append(e); }
+    names.forEach((o) => {
+      const p = per.get(o), u = titles[o] || {};
+      const c = document.createElement('button'); c.type = 'button'; c.className = 'pc' + (sel === o ? ' on' : '');
+      c.style.textAlign = 'left'; c.style.color = '#fff'; c.style.cursor = 'pointer';
+      const n = document.createElement('div'); n.className = 'n'; n.textContent = (u.fullName || o.replace(/^./, (x) => x.toUpperCase())) + (p.live ? '  ●' : '');
+      const t = document.createElement('div'); t.className = 't'; t.textContent = u.title || '';
+      const s = document.createElement('div'); s.className = 's';
+      [['Tasks', p.n], ['Done', p.done], ['Time', fmtShort(p.secs)]].forEach(([k, v], i) => { const x = document.createElement('span'); if (i === 1) x.className = 'l'; const b = document.createElement('b'); b.textContent = v; x.append(b, document.createTextNode(k)); s.append(x); });
+      const bar = document.createElement('div'); bar.className = 'bar'; const i = document.createElement('i'); i.style.width = (p.n ? Math.round(p.done / p.n * 100) : 0) + '%'; bar.append(i);
+      c.append(n, t, s, bar);
+      c.addEventListener('click', () => {
+        const opt = [...$('person').options].find((x) => x.value.toLowerCase() === o);
+        $('person').value = sel === o || !opt ? '' : opt.value; render();
+      });
+      box.append(c);
+    });
+  }
+
+  /* ---------- notifications ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  };
+  const nid = (t) => [t.Dept, t.Account, t.Task].join('|').toLowerCase();
+
+  function checkNews() {
+    const me = data.me, k = 'om_snap_' + me.username;
+    const old = store.get(k);
+    const di = (d) => data.days.indexOf(d);
+    const cur = {};
+    data.tasks.forEach((t) => { const id = nid(t), p = cur[id]; if (!p || di(t.Day) >= di(p.Day)) cur[id] = t; });
+    const snap = {};
+    Object.keys(cur).forEach((id) => { snap[id] = cur[id].Status; });
+    news = store.get('om_news_' + me.username) || [];
+    const sent = store.get('om_sent_' + me.username) || {};
+    if (old) {
+      const fresh = [];
+      Object.keys(cur).forEach((id) => {
+        const t = cur[id], was = old[id], st = t.Status;
+        let ev = null;
+        if (was === undefined) {
+          if (isMine(t)) ev = {kind: 'new', title: 'New task for you', sub: t.Day + ' · ' + t.Account + ' · ' + t.Task + (t.Comment ? ' · ' + t.Comment : '')};
+        } else if (was !== st) {
+          if (group(st) === 'done' && !isMine(t) && me.role !== 'team') ev = {kind: 'done', title: 'Done: ' + t.Account, sub: t.Task + ' · ' + t.Owner, acc: t.Account};
+          else if (isMine(t) && /pending client/i.test(was) && !/pending/i.test(st)) ev = {kind: 'client', title: 'Client answered: ' + st, sub: t.Account + ' · ' + t.Task};
+        }
+        if (!ev) return;
+        const sk = ev.kind + '|' + id + '|' + st;
+        if (sent[sk]) return;
+        sent[sk] = Date.now();
+        ev.at = Date.now(); ev.unread = true;
+        fresh.push(ev);
+      });
+      if (fresh.length) {
+        if (fresh.length > 3) toast(fresh.length + ' updates for you', 'Open 🔔 to see them all.');
+        else fresh.forEach((f) => toast(f.title, f.sub));
+        fresh.forEach(popUp);
+        const news1 = fresh.filter((f) => f.kind === 'new');
+        if (news1.length) playFor('new', {n: news1.length});
+        else if (fresh.some((f) => f.kind === 'client')) playFor('client');
+        else playFor('done', {acc: fresh.length === 1 ? fresh[0].acc : ''});
+        news = fresh.concat(news).slice(0, 40);
+      }
+    }
+    const bk = 'om_bsnap_' + me.username, bold = store.get(bk), bsnap = {};
+    data.tasks.forEach((t) => { if (t.brief) bsnap[t.tid || nid(t)] = t.brief.n; });
+    if (bold) {
+      const bf = [];
+      data.tasks.forEach((t) => {
+        const id = t.tid || nid(t), b = t.brief;
+        if (!b || (bold[id] || 0) >= b.n || b.lastBy === me.name || !(isMine(t) || canFlag(t))) return;
+        const sk = 'brief|' + id + '|' + b.n;
+        if (sent[sk]) return;
+        sent[sk] = Date.now();
+        bf.push({kind: 'brief', title: (b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true});
+      });
+      if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
+    }
+    store.set(bk, bsnap);
+    Object.keys(sent).forEach((s) => { if (Date.now() - sent[s] > 14 * 864e5) delete sent[s]; });
+    store.set('om_sent_' + me.username, sent);
+    store.set(k, snap);
+    store.set('om_news_' + me.username, news);
+    paintBell();
+  }
+
+  function paintBell() {
+    const n = news.filter((x) => x.unread).length;
+    $('bellN').hidden = !n; $('bellN').textContent = n;
+    const list = $('bellList'); list.replaceChildren();
+    if (!news.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'Nothing new yet. New tasks for you show up here.'; list.append(e); }
+    news.forEach((x) => {
+      const d = document.createElement('div'); d.className = 'it' + (x.unread ? ' new' : ''); d.textContent = x.title;
+      const s = document.createElement('small'); s.textContent = x.sub + ' · ' + new Date(x.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); d.append(s); list.append(d);
+    });
+  }
+
+  function popUp(f) {
+    try { if (window.Notification && Notification.permission === 'granted') new Notification('One More · ' + f.title, {body: f.sub}); } catch (e) {}
+  }
+
+  async function poll() {
+    if (!token || document.hidden) return;
+    const busy = document.activeElement && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (busy || !$('addPanel').hidden || !$('thread').hidden) return;
+    try { await load(true); } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  $('bellBtn').addEventListener('click', () => {
+    const open = $('bellDrawer').hidden;
+    $('saveDrawer').hidden = true; $('bellDrawer').hidden = !open;
+    if (open) { news.forEach((x) => { x.unread = false; }); store.set('om_news_' + data.me.username, news); setTimeout(paintBell, 1500); }
+    $('alertsOn').hidden = !window.Notification || Notification.permission === 'granted';
+  });
+  $('bellClose').addEventListener('click', () => { $('bellDrawer').hidden = true; paintBell(); });
+  $('alertsOn').addEventListener('click', async () => {
+    try {
+      const r = await Notification.requestPermission();
+      toast(r === 'granted' ? 'Pop-up alerts are on' : 'Your browser blocked pop-up alerts here', r === 'granted' ? '' : 'You still get the sound and 🔔 while the app is open.');
+    } catch (e) { toast('Pop-up alerts are not available here', 'You still get the sound and 🔔 while the app is open.'); }
+    $('alertsOn').hidden = true;
+  });
+  $('saveBtn').addEventListener('click', () => { $('bellDrawer').hidden = true; $('saveDrawer').hidden = !$('saveDrawer').hidden; });
+  $('saveClose').addEventListener('click', () => { $('saveDrawer').hidden = true; });
+
+  /* ---------- admin: write traffic from the app ---------- */
+  let editing = null;
+  const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const DEPTS = ['Creative', 'Art', 'Studio'];
+  const todayIso = () => new Intl.DateTimeFormat('en-CA', {timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+  const parseIso = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+  const toIso = (d) => d.toISOString().slice(0, 10);
+  const labelOf = (iso) => { const d = parseIso(iso); return d ? WD[d.getUTCDay()] + ' ' + d.getUTCDate() : '—'; };
+  const nextWork = (iso) => { const d = parseIso(iso); do { d.setUTCDate(d.getUTCDate() + 1); } while (d.getUTCDay() === 5 || d.getUTCDay() === 6); return toIso(d); };
+  const nextSunday = (iso) => { const d = parseIso(iso); do { d.setUTCDate(d.getUTCDate() + 1); } while (d.getUTCDay() !== 0); return toIso(d); };
+  const say = (id, text, good) => { const el = $(id); el.textContent = text; el.className = good ? 'ok-msg' : (text ? 'bad-msg' : ''); };
+  function alertRow(el, text) { const s = document.createElement('span'); s.className = 'note'; s.style.color = 'var(--red)'; s.textContent = text; el.append(s); }
+  const failed = (e, id) => { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; showLogin('Please sign in again.'); return; } say(id, m, false); };
+
+  function ownerSelect(value) {
+    const s = document.createElement('select');
+    const names = (data.people || []).slice();
+    if (value && !names.includes(value)) names.push(value);
+    s.append(new Option('—', ''), ...names.map((n) => new Option(n, n)));
+    s.value = value || '';
+    return s;
+  }
+
+  function addRow(it) {
+    it = it || {};
+    const tr = $('aRows').insertRow();
+    const td = () => tr.insertCell();
+    const team = document.createElement('select'); team.className = 'r-team';
+    DEPTS.forEach((d) => team.append(new Option(d, d))); team.value = it.dept || 'Art'; team.setAttribute('aria-label', 'Team');
+    const acc = document.createElement('input'); acc.className = 'r-acc'; acc.setAttribute('list', 'accList'); acc.value = it.account || ''; acc.placeholder = 'KK'; acc.setAttribute('aria-label', 'Account');
+    const task = document.createElement('input'); task.className = 'r-task'; task.value = it.task || ''; task.placeholder = 'Ramadan packaging amends'; task.setAttribute('aria-label', 'Task');
+    const own = (it.owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean);
+    const o1 = ownerSelect(own[0]); o1.className = 'r-o1'; o1.setAttribute('aria-label', 'Owner');
+    const o2 = ownerSelect(own.slice(1).join(', ')); o2.className = 'r-o2'; o2.setAttribute('aria-label', 'Second owner');
+    const dl = document.createElement('input'); dl.type = 'date'; dl.className = 'r-dl'; dl.setAttribute('aria-label', 'Deadline');
+    if (it.deadline) dl.value = it.deadline; else { dl.value = $('aDate').value; dl.dataset.auto = '1'; }
+    dl.addEventListener('input', () => { dl.dataset.auto = ''; });
+    const st = document.createElement('select'); st.className = 'r-st'; st.setAttribute('aria-label', 'Status');
+    data.statuses.forEach((s) => st.append(new Option(s, s))); st.value = data.statuses.includes(it.status) ? it.status : 'Not Started';
+    const cm = document.createElement('input'); cm.className = 'r-cm'; cm.value = it.comment || ''; cm.placeholder = 'URGENT by 12'; cm.setAttribute('aria-label', 'Comment');
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove row');
+    x.addEventListener('click', () => { tr.remove(); if (!$('aRows').rows.length && !editing) addRow(); });
+    [team, acc, task, o1, o2, dl, st, cm].forEach((el) => td().append(el));
+    const last = td(); if (!editing) last.append(x);
+    return tr;
+  }
+
+  function collect() {
+    return [...$('aRows').rows].map((tr) => {
+      const q = (c) => tr.querySelector('.' + c).value.trim();
+      return {dept: q('r-team'), account: q('r-acc'), task: q('r-task'), owner: [q('r-o1'), q('r-o2')].filter(Boolean).join(', '),
+        deadline: q('r-dl'), status: q('r-st'), comment: q('r-cm')};
+    }).filter((it) => it.account || it.task);
+  }
+
+  function fillCarry() {
+    const label = labelOf($('aDate').value);
+    $('aLabel').textContent = label;
+    const keep = $('aCarry').value;
+    const days = data.days.filter((d) => d !== label);
+    $('aCarry').replaceChildren(new Option("Don't carry", ''), ...days.map((d) => new Option(d, d)));
+    if (keep && days.includes(keep)) $('aCarry').value = keep;
+    else $('aCarry').value = data.days.includes(label) ? '' : (days[days.length - 1] || '');
+  }
+
+  function openAdd() {
+    editing = null;
+    $('setupPanel').hidden = true; $('addPanel').hidden = false;
+    $('addTitle').replaceChildren(document.createTextNode('Add '), Object.assign(document.createElement('span'), {textContent: 'traffic'}));
+    $('addHint').textContent = 'Pick the day, write the tasks, press Save. They go straight into the traffic sheet under that day, with the same look and dropdowns.';
+    $('addTop').hidden = false; $('aMore').hidden = false; $('aSave').textContent = 'Save to traffic';
+    if (!$('aDate').value) $('aDate').value = nextWork(todayIso());
+    fillCarry();
+    $('aRows').replaceChildren(); addRow(); addRow(); addRow();
+    say('aMsg', '');
+    $('addPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  function openEdit(t) {
+    editing = t;
+    $('setupPanel').hidden = true; $('addPanel').hidden = false;
+    $('addTitle').replaceChildren(document.createTextNode('Edit '), Object.assign(document.createElement('span'), {textContent: 'task'}));
+    $('addHint').textContent = t.Day + ' · ' + t.Dept + '. Change what you need and press Save.';
+    $('addTop').hidden = true; $('aMore').hidden = true; $('aSave').textContent = 'Save changes';
+    $('aRows').replaceChildren();
+    const tr = addRow({dept: t.Dept, account: t.Account, task: t.Task, owner: t.Owner, deadline: t.DeadlineISO, status: t.Status, comment: t.Comment});
+    tr.querySelector('.r-team').disabled = true;
+    say('aMsg', '');
+    $('addPanel').scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  $('openAdd').addEventListener('click', openAdd);
+  $('aClose').addEventListener('click', () => { $('addPanel').hidden = true; editing = null; });
+  $('aMore').addEventListener('click', () => addRow());
+  $('aDate').addEventListener('change', () => {
+    fillCarry();
+    $('aRows').querySelectorAll('.r-dl').forEach((dl) => { if (dl.dataset.auto === '1') dl.value = $('aDate').value; });
+  });
+  $('aSave').addEventListener('click', async () => {
+    const items = collect();
+    $('aSave').disabled = true; say('aMsg', 'Saving…', true);
+    try {
+      if (editing) {
+        if (!items.length) throw new Error('Account and task are needed.');
+        await call('updateTask', token, editing.key, {Day: editing.Day, Task: editing.Task}, Object.assign(items[0], {dept: editing.Dept}));
+        $('addPanel').hidden = true; editing = null;
+        await load();
+      } else {
+        const r = await call('addTasks', token, {date: $('aDate').value, carryFrom: $('aCarry').value, items});
+        $('aRows').replaceChildren(); addRow(); addRow(); addRow();
+        await load();
+        if (data.days.includes(r.day)) picked = [r.day];
+        render(); fillCarry();
+        say('aMsg', 'Saved under ' + r.day + ': ' + r.added + ' new' + (r.carried ? ', ' + r.carried + ' carried over' : '') + ' ✓', true);
+      }
+    } catch (e) { failed(e, 'aMsg'); }
+    $('aSave').disabled = false;
+  });
+
+  function fillSetup() {
+    const s = data.setup || {};
+    $('sSheet').value = s.sheetId || '';
+    const tabs = (s.tabs || []).slice();
+    [['sCre', s.creative], ['sArt', s.art], ['sStu', s.studio]].forEach(([id, v]) => {
+      const list = tabs.includes(v) || !v ? tabs : tabs.concat(v);
+      $(id).replaceChildren(...list.map((n) => new Option(n, n))); $(id).value = v || '';
+    });
+    $('sAm').value = s.amTab || '';
+    const m = String(s.creative || '').match(/(\d+)\s*$/);
+    if (!$('wNum').value && m) $('wNum').value = String(+m[1] + 1);
+    if (!$('wDate').value) $('wDate').value = nextSunday(todayIso());
+  }
+  $('openSetup').addEventListener('click', () => { $('addPanel').hidden = true; editing = null; $('setupPanel').hidden = false; fillSetup(); say('sMsg', ''); say('wMsg', ''); $('setupPanel').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+  $('sClose').addEventListener('click', () => { $('setupPanel').hidden = true; });
+  $('sSave').addEventListener('click', async () => {
+    $('sSave').disabled = true; say('sMsg', 'Saving…', true);
+    try {
+      await call('saveSetup', token, {sheetId: $('sSheet').value, creative: $('sCre').value, art: $('sArt').value, studio: $('sStu').value, amTab: $('sAm').value});
+      await load(); say('sMsg', 'Saved ✓', true);
+    } catch (e) { failed(e, 'sMsg'); }
+    $('sSave').disabled = false;
+  });
+  $('wGo').addEventListener('click', async () => {
+    $('wGo').disabled = true; say('wMsg', 'Making the new week…', true);
+    try {
+      const r = await call('newWeek', token, {number: $('wNum').value, title: $('wTitle').value, firstDate: $('wDate').value, sheetId: $('wSheet').value, carry: $('wCarry').checked});
+      picked = [];
+      await load(); fillSetup();
+      say('wMsg', r.tabs.join(' · ') + ' ready, first day ' + r.day + (r.carried ? ', ' + r.carried + ' open tasks carried over' : '') + ' ✓', true);
+    } catch (e) { failed(e, 'wMsg'); }
+    $('wGo').disabled = false;
+  });
+
+  /* ---------- admin: voice clips ---------- */
+  const KINDS = ['mine', 'new1', 'newN', 'done', 'client'];
+  const toB64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  $('vUp').addEventListener('click', async () => {
+    const files = [...$('vFiles').files];
+    if (!files.length) return say('vMsg', 'Pick the clip files first.', false);
+    $('vUp').disabled = true;
+    let n = 0;
+    try {
+      for (const f of files) {
+        const kind = KINDS.find((k) => new RegExp('-' + k + '-', 'i').test(f.name));
+        if (!kind) throw new Error('The file name must have -mine-, -new1-, -newN-, -done- or -client- in it: ' + f.name);
+        say('vMsg', 'Uploading ' + (n + 1) + ' of ' + files.length + '…', true);
+        await call('saveSound', token, {kind, name: f.name, mime: f.type || 'audio/webm', b64: await toB64(f)});
+        n++;
+      }
+      sounds = await call('getSounds', token);
+      say('vMsg', n + ' clips saved ✓ Press ▶ Test a clip.', true);
+    } catch (e) { failed(e, 'vMsg'); }
+    $('vUp').disabled = false;
+  });
+  $('vPasteUp').addEventListener('click', async () => {
+    let list;
+    try { list = JSON.parse($('vPaste').value); } catch (e) { return say('vMsg', 'Nothing to upload: click in the box and press Ctrl+V first.', false); }
+    if (!Array.isArray(list) || !list.length) return say('vMsg', 'Nothing to upload.', false);
+    $('vPasteUp').disabled = true;
+    let n = 0;
+    try {
+      for (const s of list) {
+        say('vMsg', 'Uploading ' + (n + 1) + ' of ' + list.length + '…', true);
+        await call('saveSound', token, {kind: s.kind, name: s.name, mime: s.mime, b64: s.b64});
+        n++;
+      }
+      sounds = await call('getSounds', token);
+      $('vPaste').value = '';
+      say('vMsg', n + ' clips saved ✓ Press ▶ Test a clip.', true);
+    } catch (e) { failed(e, 'vMsg'); }
+    $('vPasteUp').disabled = false;
+  });
+  $('vTest').addEventListener('click', () => {
+    const have = ['mine', 'new', 'done', 'client'].filter((k) => ((sounds || {})[k === 'new' ? 'new1' : k] || []).length);
+    if (!have.length) return say('vMsg', 'No clips yet: the app uses the browser voice.', false);
+    const was = muted; muted = false; playFor(pick(have), {n: 1}); muted = was;
+  });
+  $('vClear').addEventListener('click', async () => {
+    try { await call('clearSounds', token); sounds = {}; say('vMsg', 'Clips removed: back to the browser voice.', true); } catch (e) { failed(e, 'vMsg'); }
+  });
+
+  if (token) load(); else showLogin('');
+})();
+</script>
+</body>
+</html>
