@@ -431,7 +431,7 @@
     <div class="ft">
       <textarea id="thText" placeholder="Write the brief or a message… (Enter to send, Shift+Enter for a new line)"></textarea>
       <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <span id="thPicked"></span></span><span>Up to 200 MB a file · kept 90 days</span></div>
-      <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><label id="thAmendWrap" hidden><input type="checkbox" id="thAmend"> ✏️ Send as an amend</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button">📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
+      <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><label id="thAmendWrap" hidden><input type="checkbox" id="thAmend"> ✏️ Send as an amend</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button" hidden>📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
     </div>
   </div>
 </div>
@@ -864,7 +864,10 @@
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + u.f.name);
       x.addEventListener('click', () => { thFiles.splice(i, 1); paintPicked(); }); s.append(x); return s;
     }));
+    $('thSend').textContent = willDeliver() ? '📤 Deliver' : 'Send';
   }
+  // One button: the task owner attaching files delivers the task; text alone is just a message
+  const willDeliver = () => !!thTask && thFiles.length > 0 && isMine(thTask) && !$('thKind').checked && !$('thAmend').checked;
   async function uploadOne(t, u) {
     const f = u.f, seen = {Day: t.Day, Task: t.Task}, step = (p) => { u.pct = p; paintPicked(); };
     if (f.size > 200 * 1024 * 1024) throw new Error('over 200 MB: paste a Drive or WeTransfer link');
@@ -1043,8 +1046,8 @@
     const can = canFlag(t);
     $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
     $('thAmendWrap').hidden = !can; $('thAmend').checked = false;
-    $('thDeliver').hidden = !(isMine(t) || data.me.role === 'admin');
-    $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
+    $('thDeliver').hidden = true;
+    $('thText').placeholder = isMine(t) ? 'Write a message, or attach your files to deliver the task' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
     $('thText').value = ''; $('thMsgs').replaceChildren();
     const saved = thCache[t.key];
     if (saved) paintThread(saved); else say('thMsg', 'Loading…', true);   // the last copy shows at once
@@ -1082,6 +1085,7 @@
     return {el: d, st};
   }
   function sendThread(deliver) {
+    if (deliver !== true && willDeliver()) deliver = true;
     const t = thTask;
     const text = $('thText').value.trim();
     if (!t) return;
@@ -1115,7 +1119,8 @@
   }
   $('thSend').addEventListener('click', () => sendThread(false));
   $('thAmend').addEventListener('change', () => { if ($('thAmend').checked) $('thKind').checked = false; $('thText').placeholder = $('thAmend').checked ? 'Write the amend: what needs to change…' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)'; });
-  $('thKind').addEventListener('change', () => { if ($('thKind').checked) $('thAmend').checked = false; });
+  $('thKind').addEventListener('change', () => { if ($('thKind').checked) $('thAmend').checked = false; paintPicked(); });
+  $('thAmend').addEventListener('change', () => paintPicked());
   $('thDeliver').addEventListener('click', () => sendThread(true));
   $('thText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); sendThread(false); } });
   $('thClose').addEventListener('click', () => { $('thread').hidden = true; thTask = null; });
