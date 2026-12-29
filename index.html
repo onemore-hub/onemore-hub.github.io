@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798553237';
+window.OM_BUILD = '1798553427';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -593,6 +593,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
     askAlerts(); $('aiBtn').hidden = false;
+    if (location.hash.indexOf('#go=') === 0) { try { const g = JSON.parse(decodeURIComponent(location.hash.slice(4))); history.replaceState(null, '', location.pathname); setTimeout(() => goTo(g), 300); } catch (e) {} }
     if (!pollTimer) {
       pollTimer = setInterval(poll, 5 * 1000);   // live: every 5 s on screen, every 30 s in the background (briefs, amends, statuses)
       // Live like Slack: an open chat or channel checks for new messages every few seconds.
@@ -1065,7 +1066,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         .filter((r) => document.hidden || $('chan').hidden || chMode !== 'ppl' || chOn !== r.Person);
       if (fresh.length) {
         const f = fresh[fresh.length - 1], u = titles[String(f.author).toLowerCase()] || {};
-        const n = {kind: 'brief', title: '💬 ' + (u.fullName || f.author) + (fresh.length > 1 ? ' (' + fresh.length + ' new)' : ''), sub: String(f.text).replace(/\[\[file:[^|\]]+\|([^|\]]*)[^\]]*\]\]/g, '📎 $1').slice(0, 140), at: Date.now(), unread: true, tag: 'dm-' + f.Person};
+        const n = {kind: 'brief', title: '💬 ' + (u.fullName || f.author) + (fresh.length > 1 ? ' (' + fresh.length + ' new)' : ''), sub: String(f.text).replace(/\[\[file:[^|\]]+\|([^|\]]*)[^\]]*\]\]/g, '📎 $1').slice(0, 140), at: Date.now(), unread: true, tag: 'dm-' + f.Person, go: {dm: f.Person}};
         toast(n.title, n.sub); popUp(n); playFor('new', {n: 1});
         news = [n].concat(news).slice(0, 40); try { store.set('om_news_' + data.me.username, news); paintBell(); } catch (e) {}
       }
@@ -1481,10 +1482,10 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const t = cur[id], was = old[id], st = t.Status;
         let ev = null;
         if (was === undefined) {
-          if (isMine(t)) ev = {kind: 'new', title: 'New task for you', sub: t.Day + ' · ' + t.Account + ' · ' + t.Task + (t.Comment ? ' · ' + t.Comment : '')};
+          if (isMine(t)) ev = {kind: 'new', go: {key: t.key}, title: 'New task for you', sub: t.Day + ' · ' + t.Account + ' · ' + t.Task + (t.Comment ? ' · ' + t.Comment : '')};
         } else if (was !== st) {
-          if (group(st) === 'done' && !isMine(t) && me.role !== 'team') ev = {kind: 'done', title: 'Done: ' + t.Account, sub: t.Task + ' · ' + t.Owner, acc: t.Account};
-          else if (isMine(t) && /pending client/i.test(was) && !/pending/i.test(st)) ev = {kind: 'client', title: 'Client answered: ' + st, sub: t.Account + ' · ' + t.Task};
+          if (group(st) === 'done' && !isMine(t) && me.role !== 'team') ev = {kind: 'done', go: {key: t.key}, title: 'Done: ' + t.Account, sub: t.Task + ' · ' + t.Owner, acc: t.Account};
+          else if (isMine(t) && /pending client/i.test(was) && !/pending/i.test(st)) ev = {kind: 'client', go: {key: t.key}, title: 'Client answered: ' + st, sub: t.Account + ' · ' + t.Task};
         }
         if (!ev) return;
         const sk = ev.kind + '|' + id + '|' + st;
@@ -1514,7 +1515,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const sk = 'brief|' + id + '|' + b.n;
         if (sent[sk]) return;
         sent[sk] = Date.now();
-        bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true, tag: 'task-' + id});
+        bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true, tag: 'task-' + id, go: {key: t.key}});
       });
       if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
     }
@@ -1534,13 +1535,27 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     news.forEach((x) => {
       const d = document.createElement('div'); d.className = 'it' + (x.unread ? ' new' : ''); d.textContent = x.title;
       const s = document.createElement('small'); s.textContent = x.sub + ' · ' + new Date(x.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); d.append(s); list.append(d);
+      if (x.go) { d.style.cursor = 'pointer'; d.title = 'Open'; d.addEventListener('click', () => { $('bellDrawer').hidden = true; goTo(x.go); }); }
     });
   }
 
+  // Opens what a notification is about: the DM, or the task's brief and messages
+  function goTo(go) {
+    if (!go || !data) return;
+    if (go.dm) {
+      chMode = 'ppl'; try { localStorage.setItem('om_chmode', 'ppl'); } catch (e) {}
+      $('chQ').value = ''; chOn = go.dm; $('thread').hidden = true; loadChannels(true);
+      return;
+    }
+    const t = go.key && data.tasks.find((x) => x.key === go.key);
+    if (t) { $('chan').hidden = true; openThread(t); }
+    else toast('That task is not in the days you picked', 'Pick "Whole week" to find it.');
+  }
+  if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.go) goTo(e.data.go); });
   function popUp(f) {
     if (!window.Notification || Notification.permission !== 'granted') return;
-    const opt = {body: f.sub || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: f.tag || ('om' + Date.now()), renotify: true};
-    const plain = () => { try { new Notification('One More · ' + f.title, opt); } catch (e) {} };
+    const opt = {body: f.sub || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: f.tag || ('om' + Date.now()), renotify: true, data: {go: f.go || null}};
+    const plain = () => { try { const n = new Notification('One More · ' + f.title, opt); n.onclick = () => { window.focus(); goTo(f.go); n.close(); }; } catch (e) {} };
     try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification('One More · ' + f.title, opt)).catch(plain); else plain(); } catch (e) { plain(); }
   }
 
