@@ -9,11 +9,10 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798553784';
+window.OM_BUILD = '1798556160';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
-
 <base target="_top">
 
 <style>
@@ -195,6 +194,82 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   #ai .ft { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
   #aiText { flex: 1; resize: none; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: #0e0e0e; color: #fff; padding: 10px; font: inherit; font-size: 13.5px; }
   #aiText:focus { outline: none; border-color: var(--lime); }
+
+  /* ---------- phone: works like Slack (tab bar, full-screen chats, task cards) ---------- */
+  #tabbar { display: none; }
+  .chan .back { display: none; }
+  @media (max-width: 720px) {
+    body { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+    .wrap { padding: 12px 12px 24px; }
+    .top { padding-bottom: 10px; gap: 8px; flex-wrap: nowrap; }
+    .top .logo { height: 26px; }
+    .top .who { gap: 6px; }
+    .top .who .btn, .top .who #whoRole { display: none; }
+    .top .who .nm { font-size: 13px; }
+    h1#hello { font-size: 30px; margin-top: 14px; }
+    .tiles { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .tile { padding: 10px 12px; } .tile .v { font-size: 26px; } .tile .k { font-size: 10px; }
+    #tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      background: #0e0e0e; border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+    #tabbar button { position: relative; background: none; border: 0; color: #bdbdbd; font: inherit; font-size: 10.5px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; cursor: pointer; }
+    #tabbar button i { font-style: normal; font-size: 21px; line-height: 1; }
+    #tabbar button.on { color: var(--lime); }
+    #tabbar button b { position: absolute; top: 0; left: calc(50% + 6px); background: var(--red); color: #fff; border-radius: 999px; font-size: 10px; min-width: 17px; padding: 1px 5px; }
+    #aiBtn { display: none !important; }
+    .toasts { bottom: calc(78px + env(safe-area-inset-bottom)); left: 12px; right: 12px; }
+    .toast { max-width: none; }
+    #alertsAsk { bottom: calc(76px + env(safe-area-inset-bottom)) !important; z-index: 45 !important; font-size: 12px; padding: 8px 14px; white-space: nowrap; }
+    #alertsAsk span { display: none; }
+    /* task table becomes a list of cards */
+    #taskRows { display: block; }
+    #taskRows ~ * {}
+    .card:has(#taskRows) { padding: 0; background: none; border: 0; }
+    .card:has(#taskRows) table, .card:has(#taskRows) tbody { display: block; }
+    .card:has(#taskRows) thead { display: none; }
+    #taskRows tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+    #taskRows td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; }
+    #taskRows td:nth-child(1) { grid-column: 1; grid-row: 1; color: var(--mute); font-size: 11px; }
+    #taskRows td:nth-child(2) { grid-column: 2; grid-row: 1; color: var(--mute); font-size: 11px; text-align: right; }
+    #taskRows td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; font-size: 16px; font-weight: 900; }
+    #taskRows td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; font-size: 14px; }
+    #taskRows td:nth-child(5) { grid-column: 1; grid-row: 4; font-size: 12px; color: #ddd; }
+    #taskRows td:nth-child(5)::before { content: '👤 '; }
+    #taskRows td:nth-child(6) { grid-column: 2; grid-row: 4; font-size: 12px; color: var(--mute); text-align: right; }
+    #taskRows td:nth-child(6)::before { content: 'due '; }
+    #taskRows td:nth-child(7) { grid-column: 1; grid-row: 5; }
+    #taskRows td:nth-child(8) { grid-column: 2; grid-row: 5; text-align: right; }
+    #taskRows td:nth-child(9) { grid-column: 1; grid-row: 6; }
+    #taskRows td:nth-child(10) { grid-column: 2; grid-row: 6; text-align: right; }
+    #taskRows td:nth-child(11) { grid-column: 1 / -1; grid-row: 7; }
+    #taskRows td.empty { grid-column: 1 / -1; grid-row: 1; text-align: center; }
+    #taskRows td:nth-child(9).dim { display: none; }
+    #taskRows select.st { font-size: 13px; padding: 7px 10px; }
+    #taskRows .tm .btns .tb { padding: 8px 12px; font-size: 13px; }
+    /* chats: list first, then the conversation full screen with a back arrow */
+    .chan.chan { background: #0b0b0b; place-items: stretch; }
+    .chan:not(.conv) { bottom: calc(62px + env(safe-area-inset-bottom)); }   /* the chat list keeps the tab bar */
+    .chan.conv { bottom: 0; z-index: 56; }                                                                     /* an open chat is full screen */
+    .chan.chan .box { width: 100vw; height: 100%; border: 0; border-radius: 0; grid-template-columns: 1fr; grid-template-rows: 1fr; }
+    .chan .sidewrap { border-right: 0; }
+    .chan .side { flex-direction: column !important; overflow-y: auto !important; overflow-x: hidden !important; border-bottom: 0 !important; padding: 6px 10px 90px !important; }
+    .chan .ch { flex: none; padding: 12px 12px; font-size: 15px; }
+    .chan:not(.conv) .main { display: none; }
+    .chan.conv .sidewrap { display: none; }
+    .chan .back { display: inline-flex; align-items: center; justify-content: center; background: none; border: 0; color: var(--lime); font-size: 26px; line-height: 1; padding: 0 12px 0 0; min-width: 40px; min-height: 44px; cursor: pointer; }
+    .chan .hd { padding: 10px 12px; }
+    .chan .hd .filt .tb, .chan .hd #chRef { display: none; }
+    .chan .post { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+    .chan .post textarea { font-size: 16px; }
+    #chTabs .filt { margin: 12px 10px 8px !important; }
+    #chQ { margin: 0 10px 8px; font-size: 16px; padding: 11px 12px; }
+    .chan .sidewrap::before { content: 'Chats'; display: block; padding: 14px 14px 0; font-size: 24px; font-weight: 900; }
+    /* task chat, AI and the bell: full screen too */
+    .thread { background: #0b0b0b; place-items: stretch; }
+    .thread .box { width: 100vw; max-height: none; height: 100dvh; border: 0; border-radius: 0; }
+    .thread textarea, #aiText { font-size: 16px; }
+    #ai { inset: 0; width: 100vw; height: calc(100dvh - 66px - env(safe-area-inset-bottom)); border: 0; border-radius: 0; bottom: auto; right: auto; }
+    .drawer { top: 0; right: 0; left: 0; width: 100vw; max-height: none; height: calc(100dvh - 66px - env(safe-area-inset-bottom)); border: 0; border-radius: 0; z-index: 49; }
+  }
   .bf { display:inline-block; margin: 6px 6px 0 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--line); background: transparent; color: #ddd; }
   .bf:hover { border-color: var(--lime); }
   .bf.ok { border-color: var(--lime); color: var(--lime); }
@@ -235,7 +310,6 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .chan .post textarea:focus { outline: none; border-color: var(--lime); }
   .chan .post .row { display:flex; justify-content: space-between; align-items: center; gap: 8px; }
   .chan .filt { display:flex; gap: 6px; flex-wrap: wrap; }
-  @media (max-width: 720px) { .chan .box { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: 92vh; } .chan .side { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; } .chan .side h5 { display:none; } .chan .ch { flex: none; } }
   .att { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; display:flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; background: #0d0d0d; }
   .att a { color: var(--lime); font-weight: 800; }
   .attimg { display:block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: #000; }
@@ -438,13 +512,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   <div class="box">
     <div class="sidewrap"><div id="chTabs"></div><input id="chQ" type="search" placeholder="🔍 Search channels or people" aria-label="Search channels or people" autocomplete="off"><nav class="side" id="chSide" aria-label="Channels"></nav></div>
     <div class="main">
-      <div class="hd"><div><h4 id="chTitle">Channels</h4><small id="chSub"></small></div>
+      <div class="hd"><div style="display:flex;align-items:center;min-width:0"><button class="back" id="chBack" type="button" aria-label="Back to chats">←</button><div style="min-width:0"><h4 id="chTitle">Channels</h4><small id="chSub"></small></div></div>
         <div class="filt"><button class="tb" id="chAll" type="button">All</button><button class="tb" id="chDel" type="button">📤 Deliveries</button><button class="tb" id="chRef" type="button">Refresh</button><button class="btn" id="chClose" type="button">Close</button></div></div>
       <div class="feed" id="chFeed"></div>
       <div class="post" id="chPost" hidden><textarea id="chText" rows="2" placeholder="Message"></textarea><div class="row"><span id="chMsg"></span><button class="btn lime" id="chSendB" type="button">Send</button></div></div>
     </div>
   </div>
 </div>
+<nav id="tabbar" hidden aria-label="Main">
+  <button type="button" data-tab="home" class="on"><i>🏠</i>Tasks</button>
+  <button type="button" data-tab="chats"><i>💬</i>Chats<b id="tabChatN" hidden></b></button>
+  <button type="button" data-tab="bell"><i>🔔</i>Alerts<b id="tabBellN" hidden></b></button>
+  <button type="button" data-tab="ai"><i>🤖</i>AI</button>
+  <button type="button" data-tab="more"><i>☰</i>More</button>
+</nav>
 <button id="aiBtn" type="button" hidden aria-label="Ask the AI helper" title="Ask the AI helper">🤖</button>
 <div id="ai" hidden role="dialog" aria-label="AI helper">
   <div class="hd"><div><b>🤖 One More helper</b><small>Knows your traffic · ask anything about work</small></div><button class="btn" id="aiClose" type="button">Close</button></div>
@@ -528,7 +609,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   const msg = (tb, cols, text) => { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = cols; td.className = 'empty'; td.textContent = text; };
 
   function showLogin(err) {
-    $('app').hidden = true; $('login').hidden = false;
+    $('app').hidden = true; $('login').hidden = false; $('tabbar').hidden = true; $('aiBtn').hidden = true;
     $('loginErr').textContent = err || '';
   }
 
@@ -592,7 +673,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
-    askAlerts(); $('aiBtn').hidden = false;
+    askAlerts(); $('aiBtn').hidden = false; $('tabbar').hidden = false;
     if (location.hash.indexOf('#go=') === 0) { try { const g = JSON.parse(decodeURIComponent(location.hash.slice(4))); history.replaceState(null, '', location.pathname); setTimeout(() => goTo(g), 300); } catch (e) {} }
     if (!pollTimer) {
       pollTimer = setInterval(poll, 5 * 1000);   // live: every 5 s on screen, every 30 s in the background (briefs, amends, statuses)
@@ -1009,7 +1090,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const l = document.createElement('span'); l.textContent = ppl ? '● ' + (u.fullName || u.name || c.name) : '# ' + c.key.replace(/ /g, '-');
       const sm = document.createElement('small'); sm.textContent = ppl ? (u.title || '') : (c.AM && c.AM !== 'Other' ? 'AM: ' + c.AM : ''); l.append(sm); b.append(l);
       const n = per[c.key]; if (n && c.key !== chOn) { const x = document.createElement('b'); x.textContent = n; b.append(x); }
-      b.addEventListener('click', () => { chOn = c.key; $('chQ').value = ''; paintChannels(); $('chText').focus(); });
+      b.addEventListener('click', () => { chOn = c.key; $('chQ').value = ''; $('chan').classList.add('conv'); paintChannels(); if (!isPhone()) $('chText').focus(); });
       return b;
     }));
     const feed = $('chFeed'); feed.replaceChildren();
@@ -1561,7 +1642,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (go.bell) { $('bellBtn').click(); return; }
     if (go.dm) {
       chMode = 'ppl'; try { localStorage.setItem('om_chmode', 'ppl'); } catch (e) {}
-      $('chQ').value = ''; chOn = go.dm; $('thread').hidden = true; loadChannels(true);
+      $('chQ').value = ''; chOn = go.dm; $('thread').hidden = true; $('chan').classList.add('conv'); loadChannels(true);
       return;
     }
     const t = go.key && data.tasks.find((x) => x.key === go.key);
@@ -1595,6 +1676,35 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('alertsOn').hidden = !window.Notification || Notification.permission === 'granted';
   });
   $('bellClose').addEventListener('click', () => { $('bellDrawer').hidden = true; paintBell(); });
+  /* ---------- phone tab bar ---------- */
+  const isPhone = () => matchMedia('(max-width: 720px)').matches;
+  function tabOn(k) { document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k)); }
+  function closeAll() { $('chan').hidden = true; $('thread').hidden = true; $('ai').hidden = true; $('bellDrawer').hidden = true; $('saveDrawer').hidden = true; const m = $('moreSheet'); if (m) m.remove(); }
+  document.querySelectorAll('#tabbar button').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.tab; closeAll(); tabOn(k);
+    if (k === 'home') window.scrollTo({top: 0, behavior: 'smooth'});
+    else if (k === 'chats') { $('chan').classList.remove('conv'); loadChannels(true); }
+    else if (k === 'bell') $('bellBtn').click();
+    else if (k === 'ai') aiOpen();
+    else if (k === 'more') {
+      const d = document.createElement('div'); d.className = 'drawer'; d.id = 'moreSheet';
+      d.innerHTML = '<h4>' + (data.me.fullName || data.me.name) + '</h4><p style="color:var(--mute);margin-top:0">' + ($('whoRole').textContent || '') + '</p>';
+      [['🔊 Sounds on / off', 'muteBtn'], ['☆ Save app to your phone', 'saveBtn'], ['↻ Refresh', 'refresh'], ['⎋ Sign out', 'logout']].forEach(([l, id]) => {
+        const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = l; x.style.cssText = 'display:block;width:100%;margin:8px 0;text-align:left;padding:14px 16px;font-size:15px';
+        x.addEventListener('click', () => { d.remove(); tabOn('home'); $(id).click(); }); d.append(x);
+      });
+      document.body.append(d);
+    }
+  }));
+  // keep the tab bar badges in step with the header ones
+  setInterval(() => {
+    const c = $('chanN'), bl = $('bellN');
+    $('tabChatN').hidden = c.hidden; $('tabChatN').textContent = c.textContent;
+    $('tabBellN').hidden = bl.hidden; $('tabBellN').textContent = bl.textContent;
+    if ($('chan').hidden && $('ai').hidden && $('bellDrawer').hidden && !$('moreSheet') && $('thread').hidden) tabOn('home');
+  }, 700);
+  $('chBack').addEventListener('click', () => { $('chan').classList.remove('conv'); });
+
   /* ---------- AI helper ---------- */
   let aiHist = [];
   function aiBubble(cls, text) { const d = document.createElement('div'); d.className = cls; d.textContent = text; $('aiFeed').append(d); $('aiFeed').scrollTop = $('aiFeed').scrollHeight; return d; }
@@ -1628,7 +1738,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (!window.Notification || Notification.permission !== 'default' || store.get('om_askedalerts')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn lime'; b.id = 'alertsAsk';
     b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)';
-    b.textContent = '🔔 Turn on notifications for DMs, briefs and amends';
+    b.innerHTML = '🔔 Turn on notifications<span> for DMs, briefs and amends</span>';
     b.addEventListener('click', async () => { store.set('om_askedalerts', 1); b.remove(); try { const r = await Notification.requestPermission(); toast(r === 'granted' ? '🔔 Notifications are on' : 'Notifications are blocked', r === 'granted' ? 'You will get DMs, briefs and amends here and on your phone.' : 'Turn them on from the lock icon next to the address.'); } catch (e) {} });
     document.body.append(b);
   }
