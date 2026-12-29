@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798553427';
+window.OM_BUILD = '1798553784';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -1067,7 +1067,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (fresh.length) {
         const f = fresh[fresh.length - 1], u = titles[String(f.author).toLowerCase()] || {};
         const n = {kind: 'brief', title: '💬 ' + (u.fullName || f.author) + (fresh.length > 1 ? ' (' + fresh.length + ' new)' : ''), sub: String(f.text).replace(/\[\[file:[^|\]]+\|([^|\]]*)[^\]]*\]\]/g, '📎 $1').slice(0, 140), at: Date.now(), unread: true, tag: 'dm-' + f.Person, go: {dm: f.Person}};
-        toast(n.title, n.sub); popUp(n); playFor('new', {n: 1});
+        toast(n.title, n.sub, n.go); popUp(n); playFor('new', {n: 1});
         news = [n].concat(news).slice(0, 40); try { store.set('om_news_' + data.me.username, news); paintBell(); } catch (e) {}
       }
     }
@@ -1419,9 +1419,10 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   });
   if (window.speechSynthesis) speechSynthesis.getVoices();
 
-  function toast(title, sub) {
+  function toast(title, sub, go) {
     const d = document.createElement('div'); d.className = 'toast'; d.textContent = title;
     if (sub) { const s = document.createElement('small'); s.textContent = sub; d.append(s); }
+    if (go) { d.style.cursor = 'pointer'; d.style.pointerEvents = 'auto'; d.title = 'Open'; d.addEventListener('click', () => { d.remove(); goTo(go); }); }
     $('toasts').append(d);
     setTimeout(() => d.remove(), 6000);
   }
@@ -1495,8 +1496,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         fresh.push(ev);
       });
       if (fresh.length) {
-        if (fresh.length > 3) toast(fresh.length + ' updates for you', 'Open 🔔 to see them all.');
-        else fresh.forEach((f) => toast(f.title, f.sub));
+        if (fresh.length > 3) toast(fresh.length + ' updates for you', 'Open 🔔 to see them all.', {bell: 1});
+        else fresh.forEach((f) => toast(f.title, f.sub, f.go));
         fresh.forEach(popUp);
         const news1 = fresh.filter((f) => f.kind === 'new');
         if (news1.length) playFor('new', {n: news1.length});
@@ -1517,7 +1518,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         sent[sk] = Date.now();
         bf.push({kind: 'brief', title: (b.lastKind === 'amend' ? '✏️ Amend #' + (b.amends || 1) + ' from ' : b.lastKind === 'delivery' ? '📤 Delivered by ' : b.briefAt && b.lastAt === b.briefAt ? '📝 New brief from ' : '💬 New message from ') + b.lastBy, sub: t.Account + ' · ' + t.Task + ': ' + b.lastText, at: Date.now(), unread: true, tag: 'task-' + id, go: {key: t.key}});
       });
-      if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
+      if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
     }
     store.set(bk, bsnap);
     Object.keys(sent).forEach((s) => { if (Date.now() - sent[s] > 14 * 864e5) delete sent[s]; });
@@ -1535,13 +1536,29 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     news.forEach((x) => {
       const d = document.createElement('div'); d.className = 'it' + (x.unread ? ' new' : ''); d.textContent = x.title;
       const s = document.createElement('small'); s.textContent = x.sub + ' · ' + new Date(x.at).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}); d.append(s); list.append(d);
-      if (x.go) { d.style.cursor = 'pointer'; d.title = 'Open'; d.addEventListener('click', () => { $('bellDrawer').hidden = true; goTo(x.go); }); }
+      const go = x.go || guessGo(x);
+      if (go) { d.style.cursor = 'pointer'; d.title = 'Open'; d.addEventListener('click', () => { $('bellDrawer').hidden = true; goTo(go); }); }
     });
   }
 
+  // Older notifications (saved before they knew their target): find the DM or task from their words
+  function guessGo(x) {
+    if (!data) return null;
+    const title = String(x.title || ''), sub = String(x.sub || '');
+    if (/^💬 /.test(title) && !/New message from/.test(title)) {
+      const who = title.replace(/^💬 /, '').replace(/ \(\d+ new\)$/, '').toLowerCase();
+      const u = (data.team || []).find((p) => String(p.fullName || '').toLowerCase() === who || p.name.toLowerCase() === who);
+      return u ? {dm: u.name.toLowerCase()} : null;
+    }
+    const hay = (title + ' ' + sub).toLowerCase();
+    const t = data.tasks.slice().reverse().find((q) => hay.includes(String(q.Task).toLowerCase()) && hay.includes(String(q.Account).toLowerCase()))
+      || data.tasks.slice().reverse().find((q) => q.Task && hay.includes(String(q.Task).toLowerCase()));
+    return t ? {key: t.key} : null;
+  }
   // Opens what a notification is about: the DM, or the task's brief and messages
   function goTo(go) {
     if (!go || !data) return;
+    if (go.bell) { $('bellBtn').click(); return; }
     if (go.dm) {
       chMode = 'ppl'; try { localStorage.setItem('om_chmode', 'ppl'); } catch (e) {}
       $('chQ').value = ''; chOn = go.dm; $('thread').hidden = true; loadChannels(true);
