@@ -7,7 +7,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="One More">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
-<script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }</script>
+<script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
+// Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
+window.OM_BUILD = '1798552984';
+setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
+  if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
+</script>
 
 <base target="_top">
 
@@ -589,7 +594,7 @@
     }
     askAlerts(); $('aiBtn').hidden = false;
     if (!pollTimer) {
-      pollTimer = setInterval(poll, 30 * 1000);   // also in the background, so DMs, briefs and amends pop up
+      pollTimer = setInterval(poll, 10 * 1000);   // live: every 10 s on screen, every 30 s in the background (briefs, amends, statuses)
       // Live like Slack: an open chat or channel checks for new messages every few seconds.
       let busy = false;
       setInterval(async () => {
@@ -603,13 +608,13 @@
             const n = chRows.length; chSet(await call('getChannels', token)); if (chRows.length !== n && !chPendingN) paintChannels();
           }
         } catch (e) {} finally { busy = false; }
-      }, 5000);
-      // DMs: an open chat checks every 2 seconds (new messages and ✓✓ Seen); otherwise every 10 seconds for pop-ups
+      }, 3000);
+      // DMs: an open chat checks every 2 seconds (new messages and ✓✓ Seen); otherwise every 5 seconds for pop-ups
       let dmBusy = false, dmLast = 0;
       setInterval(async () => {
         if (dmBusy || !token || !data) return;
         const open = !$('chan').hidden && chMode === 'ppl' && !document.hidden;
-        if (!open && Date.now() - dmLast < 10000) return;
+        if (!open && Date.now() - dmLast < (document.hidden ? 15000 : 5000)) return;   // closed chat: every 5 s on screen, 15 s in the background
         dmBusy = true; dmLast = Date.now();
         try { const changed = dmMerge(await call('dmPoll', token)); if (changed && open && !chPendingN) paintChannels(); } catch (e) {} finally { dmBusy = false; }
       }, 2000);
@@ -1539,8 +1544,11 @@
     try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.ready.then((r) => r.showNotification('One More · ' + f.title, opt)).catch(plain); else plain(); } catch (e) { plain(); }
   }
 
+  let lastPoll = 0;
   async function poll() {
     if (!token) return;
+    if (document.hidden && Date.now() - lastPoll < 30000) return;
+    lastPoll = Date.now();
     const busy = document.activeElement && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (busy || !$('addPanel').hidden || !$('thread').hidden) return;
     try { await load(true); } catch (e) {}
