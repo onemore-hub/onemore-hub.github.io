@@ -557,7 +557,24 @@
       if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
-    if (!pollTimer) pollTimer = setInterval(poll, 90 * 1000);
+    if (!pollTimer) {
+      pollTimer = setInterval(() => { if (!document.hidden) poll(); }, 30 * 1000);
+      // Live like Slack: an open chat or channel checks for new messages every few seconds.
+      let busy = false;
+      setInterval(async () => {
+        if (busy || document.hidden || !token) return;
+        busy = true;
+        try {
+          if (thTask && !$('thread').hidden && !thPending.length) {
+            const t = thTask, rows = await call('getThread', token, t.key, {Day: t.Day, Task: t.Task});
+            if (thTask === t && !thPending.length && rows.length !== (thCache[t.key] || []).length) paintThread(rows);
+          } else if (!$('chan').hidden && !chPendingN) {
+            const n = chRows.length; chSet(await call('getChannels', token)); if (chRows.length !== n && !chPendingN) paintChannels();
+          }
+        } catch (e) {} finally { busy = false; }
+      }, 5000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && token) poll(); });
+    }
     $('whoRole').textContent = me.title || ROLE_LABEL[me.role] || me.role;
     $('hello').replaceChildren(document.createTextNode('Hi ' + me.name + ', '), Object.assign(document.createElement('span'), {textContent: 'your traffic'}));
     if (!picked.length || !picked.every((d) => data.days.includes(d))) picked = data.days.length ? [data.days[data.days.length - 1]] : [];
@@ -646,19 +663,17 @@
         const note = document.createElement('span'); note.className = 'note';
         sel.addEventListener('change', async () => {
           const was = t.Status, now = sel.value;
-          note.textContent = 'Saving…'; sel.disabled = true;
+          t.Status = now; sel.className = 'st g-' + group(now); note.textContent = '🕓';   // shows at once, saves behind
+          if (group(now) === 'done' && isMine(t)) celebrate(t);
           try {
             const r = await call('setStatus', token, t.key, {Day: t.Day, Task: t.Task}, now);
-            t.Status = now; sel.className = 'st g-' + group(now); note.textContent = 'Saved ✓';
             if (r && r.secs != null) { t.secs = r.secs; t.running = (t.running || []).filter((x) => x.name !== data.me.name); }
-            if (group(now) === 'done' && isMine(t)) celebrate(t);
-            render();
+            render(); toast('Saved ✓', t.Account + ' · ' + now);
           } catch (e) {
             const m = errText(e);
             if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
-            sel.value = was; note.textContent = 'Not saved: ' + m;
+            t.Status = was; render(); toast('Not saved', m);
           }
-          sel.disabled = false;
         });
         td.append(sel, note);
       } else pill(td, t.Status, group(t.Status));
@@ -737,15 +752,15 @@
     s.value = /urgent/i.test(c) ? 'Urgent' : /priorit/i.test(c) ? 'Priority' : '';
     const wrap = document.createElement('div'); wrap.style.marginTop = t.Comment ? '6px' : '0'; wrap.append(s); td.append(wrap);
     s.addEventListener('change', async () => {
-      s.disabled = true;
+      const v = s.value;
+      if (v) toast(v === 'Urgent' ? '🚩 Flagged urgent' : '⚑ Marked priority', t.Account + ' · ' + t.Task);
       try {
-        const r = await call('setFlag', token, t.key, {Day: t.Day, Task: t.Task}, s.value);
+        const r = await call('setFlag', token, t.key, {Day: t.Day, Task: t.Task}, v);
         t.Comment = r.comment; render();
-        if (s.value) toast(s.value === 'Urgent' ? '🚩 Flagged urgent' : '⚑ Marked priority', t.Account + ' · ' + t.Task);
       } catch (e) {
         const m = errText(e);
         if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
-        toast('Not saved', m); s.disabled = false;
+        toast('Not saved', m); render();
       }
     });
   }
@@ -800,7 +815,7 @@
   $('briefBanner').addEventListener('click', () => { if ($('briefBanner').classList.contains('ok')) return; tileF = 'nobrief'; render(); $('taskRows').closest('.card').scrollIntoView({behavior: 'smooth', block: 'start'}); });
   let thTask = null;
   const linkify = (el, text) => { String(text).split(/(https?:\/\/\S+)/g).forEach((p, i) => { if (i % 2) { const a = document.createElement('a'); a.href = p; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p; el.append(a); } else el.append(document.createTextNode(p)); }); };
-  function paintThread(rows) {
+  function paintThread(rows) { if (thTask) thSave(thTask.key, rows);
     const box = $('thMsgs'); box.replaceChildren();
     if (!rows.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No brief yet. The account manager writes it here, and everyone on the task can reply.'; box.append(e); }
     rows.forEach((m) => {
@@ -972,9 +987,10 @@
     const seen = store.get(chSeenKey()) || {}; seen[chMode + ':' + chOn] = Date.now(); store.set(chSeenKey(), seen);
     chUnread();
   }
-  function chSet(x) { chRows = x.rows || []; chAccs = x.accounts || []; }
+  function chSet(x) { chRows = x.rows || []; chAccs = x.accounts || []; try { localStorage.setItem('om_ch_' + data.me.name, JSON.stringify(x)); } catch (e) {} }
   async function loadChannels(open) {
-    if (open) { $('chan').hidden = false; if (!chRows.length) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Loading…'})); }
+    if (!chRows.length) { try { const s = JSON.parse(localStorage.getItem('om_ch_' + data.me.name) || 'null'); if (s) { chRows = s.rows || []; chAccs = s.accounts || []; } } catch (e) {} }
+    if (open) { $('chan').hidden = false; if (chRows.length) paintChannels(); if (!chRows.length) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'empty', textContent: 'Loading…'})); }
     try { chSet(await call('getChannels', token)); } catch (e) { if (open) $('chFeed').replaceChildren(Object.assign(document.createElement('p'), {className: 'bad-msg', textContent: String(e.message || e)})); return; }
     if (!$('chan').hidden) paintChannels(); else chUnread();
   }
@@ -995,6 +1011,8 @@
   $('chDel').addEventListener('click', () => { chOnlyDel = true; paintChannels(); });
   $('chSendB').addEventListener('click', chSend);
   $('chText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chSend(); } });
+  const thCache = (() => { try { return JSON.parse(localStorage.getItem('om_th') || '{}'); } catch (e) { return {}; } })();
+  function thSave(key, rows) { thCache[key] = rows; try { const ks = Object.keys(thCache); if (ks.length > 60) delete thCache[ks[0]]; localStorage.setItem('om_th', JSON.stringify(thCache)); } catch (e) {} }
   async function openThread(t) {
     thTask = t; thFiles = []; paintPicked();
     $('thTitle').textContent = t.Account + ' · ' + t.Task;
@@ -1003,9 +1021,15 @@
     $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
     $('thDeliver').hidden = !(isMine(t) || data.me.role === 'admin');
     $('thText').placeholder = isMine(t) ? 'Write a message, or paste the link of your work (Drive, Figma…) and press 📤 Deliver' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
-    $('thText').value = ''; say('thMsg', 'Loading…', true); $('thMsgs').replaceChildren();
+    $('thText').value = ''; $('thMsgs').replaceChildren();
+    const saved = thCache[t.key];
+    if (saved) paintThread(saved); else say('thMsg', 'Loading…', true);   // the last copy shows at once
     $('thread').hidden = false; $('thText').focus();
-    try { paintThread(await call('getThread', token, t.key, {Day: t.Day, Task: t.Task})); say('thMsg', '', true); } catch (e) { failed(e, 'thMsg'); }
+    try {
+      const rows = await call('getThread', token, t.key, {Day: t.Day, Task: t.Task});
+      if (thTask === t) { paintThread(rows); thPending.forEach((x) => $('thMsgs').append(x.el)); $('thMsgs').scrollTop = $('thMsgs').scrollHeight; }
+      say('thMsg', '', true);
+    } catch (e) { if (!saved) failed(e, 'thMsg'); }
   }
   // Sends the file straight from the browser to Drive (much faster). Returns false if the browser is not allowed to.
   function putDirect(url, file, onPct) {
@@ -1153,10 +1177,14 @@
     try {
       const seen = {Day: t.Day, Task: t.Task};
       if (what === 'start') {
-        const r = await call('startTimer', token, t.key, seen);
-        if (r.since) t.running = (t.running || []).concat({name: data.me.name, since: r.since});
-        t.Status = r.status;
+        const mine = {name: data.me.name, since: Date.now() + offset}, was = t.Status;
+        t.running = (t.running || []).filter((q) => q.name !== data.me.name).concat(mine); t.Status = 'On it'; render();   // clock runs at once
         toast('Clock started ⏱', t.Account + ' · ' + t.Task + ': it stops when you deliver');
+        try {
+          const r = await call('startTimer', token, t.key, seen);
+          if (r.since) mine.since = r.since;
+          t.Status = r.status;
+        } catch (e) { t.running = (t.running || []).filter((q) => q !== mine); t.Status = was; throw e; }
       } else {
         const r = await call('stopTimer', token, t.key, seen, what === 'done');
         t.secs = r.secs; t.running = (t.running || []).filter((q) => q.name !== data.me.name);
