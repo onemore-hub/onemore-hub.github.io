@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798629713';
+window.OM_BUILD = '1798630407';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -1967,12 +1967,21 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function alertRow(el, text) { const s = document.createElement('span'); s.className = 'note'; s.style.color = 'var(--red)'; s.textContent = text; el.append(s); }
   const failed = (e, id) => { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; showLogin('Please sign in again.'); return; } say(id, m, false); };
 
-  function ownerSelect(value) {
-    const s = document.createElement('select');
-    const names = (data.people || []).slice();
+  // which team a person is in: the Users sheet (column J), or else the team they are most often in the traffic
+  function teamOf(n) {
+    const pt = data.peopleTeam || {}; if (pt[n]) return pt[n];
+    const c = {}; (data.tasks || []).forEach((t) => { if (owners(t).includes(String(n).toLowerCase())) c[t.Dept] = (c[t.Dept] || 0) + 1; });
+    return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || '';
+  }
+  function fillOwners(s, dept, value) {
+    const names = (data.people || []).filter((n) => !dept || !teamOf(n) || teamOf(n) === dept);
     if (value && !names.includes(value)) names.push(value);
-    s.append(new Option('—', ''), ...names.map((n) => new Option(n, n)));
+    s.replaceChildren(new Option('—', ''), ...names.map((n) => new Option(n, n)));
     s.value = value || '';
+  }
+  function ownerSelect(value, dept) {
+    const s = document.createElement('select');
+    fillOwners(s, dept, value);
     return s;
   }
 
@@ -1985,8 +1994,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     const acc = document.createElement('input'); acc.className = 'r-acc'; acc.setAttribute('list', 'accList'); acc.value = it.account || ''; acc.placeholder = 'KK'; acc.setAttribute('aria-label', 'Account');
     const task = document.createElement('input'); task.className = 'r-task'; task.value = it.task || ''; task.placeholder = 'Ramadan packaging amends'; task.setAttribute('aria-label', 'Task');
     const own = (it.owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean);
-    const o1 = ownerSelect(own[0]); o1.className = 'r-o1'; o1.setAttribute('aria-label', 'Owner');
-    const o2 = ownerSelect(own.slice(1).join(', ')); o2.className = 'r-o2'; o2.setAttribute('aria-label', 'Second owner');
+    const o1 = ownerSelect(own[0], team.value); o1.className = 'r-o1'; o1.setAttribute('aria-label', 'Owner');
+    const o2 = ownerSelect(own.slice(1).join(', '), team.value); o2.className = 'r-o2'; o2.setAttribute('aria-label', 'Second owner');
+    team.addEventListener('change', () => {   // only the people of the picked team are offered as owners
+      [o1, o2].forEach((o) => { const v = o.value; fillOwners(o, team.value, ''); if ([...o.options].some((x) => x.value === v) && teamOf(v) === team.value) o.value = v; });
+    });
     const dl = document.createElement('input'); dl.type = 'date'; dl.className = 'r-dl'; dl.setAttribute('aria-label', 'Deadline');
     if (it.deadline) dl.value = it.deadline; else { dl.value = $('aDate').value; dl.dataset.auto = '1'; }
     dl.addEventListener('input', () => { dl.dataset.auto = ''; });
