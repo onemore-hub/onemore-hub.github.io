@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798635796';
+window.OM_BUILD = '1798636038';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -41,6 +41,13 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .chip { background: var(--card); color:#fff; border:1px solid var(--line); border-radius:999px; padding:7px 14px; cursor:pointer; font-size:13px; }
   .chip.on { background: var(--lime); color: var(--ink); border-color: var(--lime); font-weight:800; }
+  .tiles.shut .tile.more:not(.sel) { display: none; }
+  .tile.seeall { cursor: pointer; border-style: dashed; color: var(--mute); display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .tile.seeall .v { font-size: 18px; }
+  @media (max-width: 720px) { .tile.seeall { grid-column: 1 / -1; min-height: 0; padding: 8px; } }
+  .tile.seeall:hover { border-color: var(--lime); color: var(--lime); }
+  .chip.more-chip { border-style: dashed; color: var(--mute); }
+  .chip.more-chip:hover { color: var(--lime); border-color: var(--lime); }
   .tiles { display:grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap:10px; margin-top: 18px; }
   .tile { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
   .tile .k { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color: var(--mute); }
@@ -606,11 +613,12 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <button type="button" class="tile hi click" data-f=""><span class="k">Tasks</span><span class="v" id="tTasks">—</span></button>
     <button type="button" class="tile amend click" data-f="amend"><span class="k">✏️ Amends</span><span class="v" id="tAm">—</span></button>
     <button type="button" class="tile flag click" data-f="flag"><span class="k">🚩 Flagged</span><span class="v" id="tFl">—</span></button>
-    <button type="button" class="tile click" data-f="notstarted"><span class="k">Not started</span><span class="v" id="tNs">—</span></button>
-    <button type="button" class="tile click" data-f="onit"><span class="k">On it</span><span class="v" id="tOn">—</span></button>
-    <button type="button" class="tile warn click" data-f="waiting"><span class="k">Waiting</span><span class="v" id="tWt">—</span></button>
-    <button type="button" class="tile ok click" data-f="done"><span class="k">Done</span><span class="v" id="tDn">—</span></button>
-    <div class="tile"><div class="k">Time tracked</div><span class="v" id="tTime">—</span></div>
+    <button type="button" class="tile click more" data-f="notstarted"><span class="k">Not started</span><span class="v" id="tNs">—</span></button>
+    <button type="button" class="tile click more" data-f="onit"><span class="k">On it</span><span class="v" id="tOn">—</span></button>
+    <button type="button" class="tile warn click more" data-f="waiting"><span class="k">Waiting</span><span class="v" id="tWt">—</span></button>
+    <button type="button" class="tile ok click more" data-f="done"><span class="k">Done</span><span class="v" id="tDn">—</span></button>
+    <div class="tile more"><div class="k">Time tracked</div><span class="v" id="tTime">—</span></div>
+    <button type="button" class="tile seeall" id="tilesMore" aria-expanded="false"><span class="k">See all</span><span class="v">▾</span></button>
   </div>
   <p class="tilehint" id="tileHint">Press a box to see only those tasks.</p>
 
@@ -795,6 +803,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   const ROLE_LABEL = {admin: 'Admin', creative_director: 'Creative Leader', art_director: 'Art Director', am: 'Account Manager', team: 'Team'};
   const $ = (id) => document.getElementById(id);
   let token = null, data = null, picked = [];
+  let daysOpen = false; try { daysOpen = localStorage.getItem('om_daysopen') === '1'; } catch (e) {}
   let offset = 0, titles = {}, pollTimer = null, news = [], audioCtx = null, tileF = '';
   try { token = localStorage.getItem('om_token') || sessionStorage.getItem('om_token'); } catch (e) {}
 
@@ -967,13 +976,21 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     const box = $('dayChips'); box.replaceChildren();
     const all = data.days.length > 1 && picked.length === data.days.length;
     const add = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on); b.textContent = text; b.addEventListener('click', fn); box.append(b); };
-    if (data.days.length > 1) add('Whole week', all, () => { picked = data.days.slice(); render(); });
-    data.days.forEach((d) => add(d, !all && picked.includes(d), () => {
+    // only today shows (and any day you picked); the rest open with "See all"
+    const tnum = String(Number(todayIso().slice(8))), today = data.days.find((d) => String(d).split(' ')[1] === tnum) || data.days[data.days.length - 1];
+    const showDay = (d) => daysOpen || d === today || (!all && picked.includes(d));
+    if (daysOpen && data.days.length > 1) add('Whole week', all, () => { picked = data.days.slice(); render(); });
+    data.days.filter(showDay).forEach((d) => add(d === today ? '📍 ' + d : d, !all && picked.includes(d), () => {
       let cur = all ? [] : picked.slice();
       cur = cur.includes(d) ? cur.filter((x) => x !== d) : cur.concat(d);
       picked = cur.length ? data.days.filter((x) => cur.includes(x)) : [data.days[data.days.length - 1]];
       render();
     }));
+    if (data.days.length > 1) {
+      const hid = data.days.filter((d) => !showDay(d)).length;
+      add(daysOpen ? 'Less ▴' : 'See all ▾' + (hid ? ' (' + hid + ')' : ''), false, () => { daysOpen = !daysOpen; try { localStorage.setItem('om_daysopen', daysOpen ? '1' : ''); } catch (e) {} render(); });
+      box.lastChild.classList.add('more-chip');
+    }
   }
 
   function filtered() {
@@ -1441,6 +1458,10 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       }
     });
   }
+  const tilesSet = (open) => { $('tiles').classList.toggle('shut', !open); $('tilesMore').querySelector('.k').textContent = open ? 'Less' : 'See all'; $('tilesMore').querySelector('.v').textContent = open ? '▴' : '▾'; $('tilesMore').setAttribute('aria-expanded', open); };
+  let tilesOpen = false; try { tilesOpen = localStorage.getItem('om_tilesopen') === '1'; } catch (e) {}
+  tilesSet(tilesOpen);
+  $('tilesMore').addEventListener('click', () => { tilesOpen = !tilesOpen; try { localStorage.setItem('om_tilesopen', tilesOpen ? '1' : ''); } catch (e) {} tilesSet(tilesOpen); });
   document.querySelectorAll('#tiles .click').forEach((b) => b.addEventListener('click', () => {
     tileF = b.dataset.f === tileF ? '' : b.dataset.f;
     render();
