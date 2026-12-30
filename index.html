@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798634805';
+window.OM_BUILD = '1798635318';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -183,6 +183,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .off .acts button.ok { border-color: #4ADE80; color: #4ADE80; } .off .acts button.no { border-color: #F87171; color: #F87171; }
   .offtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
   #offDrawer { width: min(400px, calc(100vw - 32px)); z-index: 58; }
+  .sc-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 14px; }
+  .sc-quick button { background: #1a1a1a; border: 1px solid var(--line); color: #fff; border-radius: 12px; padding: 12px 8px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; transition: border-color .15s, transform .15s; }
+  .sc-quick button:hover { border-color: var(--lime); transform: translateY(-1px); }
+  .sc-quick button.wide { grid-column: 1 / -1; }
+  .sc-quick button b { background: var(--lime); color: var(--ink); border-radius: 999px; font-size: 10px; padding: 1px 7px; margin-left: 6px; }
   .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .mppl label { display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: #ddd !important; cursor: pointer; }
@@ -517,11 +522,13 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   <header class="top">
     <img class="logo" src="data:image/png;base64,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" alt="one more">
     <div class="who"><span class="nm"><span id="whoName"></span><small id="whoTitle"></small></span><span class="badge" id="whoRole"></span>
+      <button class="btn bell" id="meetBtn" type="button" title="Meetings">📅 Meetings<b id="meetN" hidden>0</b></button>
+      <button class="btn bell" id="offBtn" type="button" title="Leave and work from home">🌴 Time off<b id="offN" hidden>0</b></button>
       <button class="btn bell" id="chanBtn" type="button">💬 Channels<b id="chanN" hidden>0</b></button>
       <button class="btn bell" id="bellBtn" type="button" aria-label="Notifications">🔔<b id="bellN" hidden>0</b></button>
       <button class="btn" id="muteBtn" type="button" aria-label="Sounds are on">🔊</button>
-      <button class="btn" id="saveBtn" type="button">☆ Save app</button>
-      <button class="btn" id="refresh" type="button">Refresh</button>
+      <button class="btn" id="saveBtn" type="button" title="Save the app" aria-label="Save the app">☆</button>
+      <button class="btn" id="refresh" type="button" title="Refresh" aria-label="Refresh">↻</button>
       <button class="btn" id="logout" type="button">Sign out</button></div>
   </header>
 
@@ -615,14 +622,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   </table></div>
 
   <section id="meetSec" hidden>
-    <h2><i>✳</i>Meetings</h2>
+    <h2><i>📅</i>Meetings</h2>
     <p class="sub" id="meetSub">Your coming meetings. Only the people mentioned in a meeting can see it.</p>
     <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="meetAdd" type="button" hidden>＋ Add meeting</button></div>
     <div class="meets" id="meetList"></div>
   </section>
 
   <section id="offSec" hidden>
-    <h2><i>✳</i>Time off &amp; work from home</h2>
+    <h2><i>🌴</i>Time off &amp; work from home 🏠</h2>
     <p class="sub" id="offSub">Ask for a leave or a work-from-home day. Your director (and Ahmed) will answer it here.</p>
     <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="offLeave" type="button">🌴 Request leave</button> <button class="btn" id="offWfh" type="button">🏠 Work from home</button></div>
     <div class="offtabs" id="offTabs"></div>
@@ -1112,6 +1119,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('offLeave').hidden = admin; $('offWfh').hidden = admin;
     $('offSub').textContent = admin ? 'Everyone\'s leave and work-from-home requests, and the totals for this year.' : lead ? 'Ask for yours, and answer your team\'s requests.' : 'Ask for a leave or a work-from-home day. Your director (and Ahmed) will answer it here.';
     const waiting = list.filter((x) => x.canDecide).length;
+    $('offN').hidden = !waiting; $('offN').textContent = waiting;
     const tabs = [];
     if (!admin) tabs.push(['mine', 'My requests']);
     if (lead) tabs.push(['team', (admin ? 'Requests' : 'My team') + (waiting ? ' · ' + waiting + ' waiting' : '')]);
@@ -1165,6 +1173,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function offDaysHint() { if ($('oTo').value < $('oFrom').value) $('oTo').value = $('oFrom').value; const n = offDays($('oFrom').value, $('oTo').value); $('oDays').textContent = n ? n + ' working day' + (n > 1 ? 's' : '') + ' (Fridays are not counted)' : 'Those days are all Fridays.'; }
   $('oFrom').addEventListener('change', offDaysHint); $('oTo').addEventListener('change', offDaysHint);
   $('offLeave').addEventListener('click', () => offOpen('Leave')); $('offWfh').addEventListener('click', () => offOpen('WFH'));
+  function offGo(tab) {   // jump to the Time off section (the team tab first when someone is waiting for an answer)
+    closeAll(); ['scoreDrawer', 'offDrawer', 'meetDrawer', 'calDrawer'].forEach((id) => { $(id).hidden = true; });
+    const w = (data.off || []).some((x) => x.canDecide);
+    offTab = tab || (w ? 'team' : data.me.role === 'admin' ? 'team' : 'mine'); drawOff();
+    $('offSec').scrollIntoView({behavior: 'smooth', block: 'start'});
+    $('offSec').animate([{outline: '2px solid var(--lime)'}, {outline: '2px solid transparent'}], {duration: 1400});
+  }
+  $('offBtn').addEventListener('click', () => offGo());
   const offClose = () => { $('offDrawer').hidden = true; };
   $('offX').addEventListener('click', offClose); $('offCancel').addEventListener('click', offClose);
   $('offSend').addEventListener('click', async () => {
@@ -1201,8 +1217,19 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     how.textContent = 'How it works: each task in this week\'s traffic counts once. Finished before the deadline +12, on the deadline +10, after it +5. Still open after the deadline −5, each amend −1. The score is out of 100. 90+ is the bonus zone 🏆';
     b.append(how);
   }
+  function scoreQuick() {   // leave, work from home and requests, right under the name
+    const q = document.createElement('div'); q.className = 'sc-quick';
+    const admin = data.me.role === 'admin', waiting = (data.off || []).filter((x) => x.canDecide).length;
+    const btn = (label, fn, cls, n) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (cls) b.className = cls; if (n) { const x = document.createElement('b'); x.textContent = n; b.append(x); } b.addEventListener('click', fn); q.append(b); };
+    if (!admin) { btn('🌴 Request leave', () => { $('scoreDrawer').hidden = true; offOpen('Leave'); }); btn('🏠 Work from home', () => { $('scoreDrawer').hidden = true; offOpen('WFH'); }); }
+    if (!admin) btn('📋 My requests', () => offGo('mine'), waiting ? '' : 'wide');
+    if (admin || waiting) btn(admin ? '📋 Leave & WFH requests' : '👥 Team requests', () => offGo('team'), admin ? '' : '', waiting);
+    if (admin) btn('📊 Leave totals', () => offGo('totals'));
+    return q;
+  }
   function openScore(sc, title, board) {
     scoreView(sc, title);
+    $('scBody').prepend(scoreQuick());
     const list = board ? (data.scores || []).slice() : [];
     if (list.length) {
       list.sort((a, c) => (c.score == null ? -1 : c.score) - (a.score == null ? -1 : a.score) || c.points - a.points);
@@ -1223,7 +1250,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     ['bellDrawer', 'calDrawer', 'meetDrawer', 'saveDrawer'].forEach((id) => { $(id).hidden = true; });
     $('scoreDrawer').hidden = false;
   }
-  const scoreMine = () => { const admin = data.me.role === 'admin'; openScore(admin ? data.myScore : data.myScore, admin ? 'Scores' : 'My score', admin); if (admin && !data.myScore) { const first = $('scBody').firstChild; if (first && first.className === 'empty') first.remove(); } };
+  const scoreMine = () => { const admin = data.me.role === 'admin'; openScore(admin ? data.myScore : data.myScore, admin ? 'Scores' : 'My score', admin); if (admin && !data.myScore) { const e = $('scBody').querySelector(':scope > p.empty'); if (e) e.remove(); } };
   document.querySelector('.who .nm').addEventListener('click', scoreMine);
   $('whoRole').addEventListener('click', scoreMine);
   document.querySelector('.who .nm').title = 'See your score'; $('whoRole').title = 'See your score';
@@ -1240,12 +1267,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     return day + ' · ' + d.toLocaleTimeString('en-GB', {hour: 'numeric', minute: '2-digit', hour12: true});
   };
   function drawMeetings() {
-    const me = data.me, list = data.meetings || [], admin = me.role === 'admin';
-    $('meetSec').hidden = !admin && !list.length;
-    $('meetAdd').hidden = !admin;
-    $('meetSub').textContent = admin ? 'Add a meeting and mention who should attend. Only they (and the admins) can see it.' : 'Meetings you were mentioned in.';
+    const me = data.me, list = data.meetings || [], maker = ['admin', 'am', 'creative_director', 'art_director'].includes(me.role);
+    $('meetSec').hidden = false;
+    $('meetAdd').hidden = !maker;
+    $('meetSub').textContent = maker ? 'Add a meeting and mention who should attend. Only they (and the admins) can see it.' : 'Meetings you were mentioned in.';
+    const soon = list.filter((m) => m.date === todayIso()).length;
+    $('meetN').hidden = !soon; $('meetN').textContent = soon; $('meetBtn').title = soon ? soon + ' meeting' + (soon > 1 ? 's' : '') + ' today' : 'Meetings';
     const box = $('meetList'); box.replaceChildren();
-    if (!list.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No meetings coming up.'; box.append(e); return; }
+    if (!list.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = maker ? 'No meetings coming up. Press ＋ Add meeting.' : 'No meetings for you coming up.'; box.append(e); return; }
     const now = Date.now(), today = todayIso();
     list.forEach((m) => {
       const c = document.createElement('div'); c.className = 'meet' + (m.date === today ? ' today' : '') + (new Date(m.date + 'T' + m.time).getTime() + 36e5 < now ? ' past' : '');
@@ -1260,7 +1289,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const pp = document.createElement('div'); pp.className = 'ppl';
       m.attendees.forEach((n) => { const sp = document.createElement('span'); sp.textContent = '@' + n; pp.append(sp); }); c.append(pp);
       if (m.notes) add('nt', m.notes);
-      if (admin) {
+      if (m.by && m.by !== me.name) add('nt', 'Added by ' + m.by);
+      if (m.canEdit) {
         const ma = document.createElement('div'); ma.className = 'ma';
         const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = 'Edit'; eb.addEventListener('click', () => meetOpen(m));
         const db = document.createElement('button'); db.type = 'button'; db.textContent = 'Delete';
@@ -1278,7 +1308,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function meetOpen(m) {
     meetId = m ? m.id : '';
     $('meetTitle').textContent = m ? 'Edit meeting' : 'New meeting';
-    $('mClients').replaceChildren(...(data.accounts || []).map((a) => new Option(a, a)));
+    const accs = new Set(data.accounts || []); (data.calAccounts || []).forEach((x) => accs.add(x.a)); (data.tasks || []).forEach((t) => t.Account && accs.add(t.Account));
+    $('mClients').replaceChildren(...[...accs].sort().map((a) => new Option(a, a)));
     $('mClient').value = m ? m.client : ''; $('mWhat').value = m ? m.what : ''; $('mLoc').value = m ? m.location : '';
     $('mDate').value = m ? m.date : todayIso(); $('mTime').value = m ? m.time : '';
     $('mNotes').value = m ? m.notes : '';
@@ -1294,11 +1325,16 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   }
   const meetClose = () => { $('meetDrawer').hidden = true; };
   $('meetAdd').addEventListener('click', () => meetOpen(null));
+  $('meetBtn').addEventListener('click', () => {
+    closeAll(); ['scoreDrawer', 'offDrawer', 'calDrawer'].forEach((id) => { $(id).hidden = true; });
+    $('meetSec').scrollIntoView({behavior: 'smooth', block: 'start'});
+    $('meetSec').animate([{outline: '2px solid var(--lime)'}, {outline: '2px solid transparent'}], {duration: 1400});
+  });
   $('meetX').addEventListener('click', meetClose); $('meetCancel').addEventListener('click', meetClose);
   $('meetSave').addEventListener('click', async () => {
     const b = $('meetSave'); b.disabled = true; $('mMsg').className = ''; $('mMsg').textContent = 'Saving…';
     const att = [...$('mPpl').querySelectorAll('input:checked')].map((i) => i.value);
-    if (!att.includes(data.me.name)) att.push(data.me.name);   // the admin who adds it is in it too
+    if (!att.includes(data.me.name)) att.push(data.me.name);   // whoever adds it is in it too
     try {
       const r = await call('saveMeeting', token, {id: meetId, client: $('mClient').value, what: $('mWhat').value, location: $('mLoc').value, date: $('mDate').value, time: $('mTime').value, attendees: att, notes: $('mNotes').value});
       data.meetings = r.meetings || []; meetClose(); drawMeetings(); toast('Meeting saved ✓', $('mClient').value + ' · ' + att.length + ' people');
@@ -2258,7 +2294,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     else if (k === 'more') {
       const d = document.createElement('div'); d.className = 'drawer'; d.id = 'moreSheet';
       d.innerHTML = '<h4>' + (data.me.fullName || data.me.name) + '</h4><p style="color:var(--mute);margin-top:0">' + ($('whoRole').textContent || '') + '</p>';
-      [['🏆 My score', 'scoreOpen'], ['🔊 Sounds on / off', 'muteBtn'], ['☆ Save app to your phone', 'saveBtn'], ['↻ Refresh', 'refresh'], ['⎋ Sign out', 'logout']].forEach(([l, id]) => {
+      [['🏆 My score', 'scoreOpen'], ['📅 Meetings', 'meetBtn'], ['🌴 Time off & work from home', 'offBtn'], ['🔊 Sounds on / off', 'muteBtn'], ['☆ Save app to your phone', 'saveBtn'], ['↻ Refresh', 'refresh'], ['⎋ Sign out', 'logout']].forEach(([l, id]) => {
         const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = l; x.style.cssText = 'display:block;width:100%;margin:8px 0;text-align:left;padding:14px 16px;font-size:15px';
         x.addEventListener('click', () => { d.remove(); tabOn('home'); $(id).click(); }); d.append(x);
       });
