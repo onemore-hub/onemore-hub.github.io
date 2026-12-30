@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798630407';
+window.OM_BUILD = '1798630665';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -2027,16 +2027,17 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     const days = data.days.filter((d) => d !== label);
     $('aCarry').replaceChildren(new Option("Don't carry", ''), ...days.map((d) => new Option(d, d)));
     if (keep && days.includes(keep)) $('aCarry').value = keep;
-    else $('aCarry').value = data.days.includes(label) ? '' : (days[days.length - 1] || '');
+    else $('aCarry').value = '';   // never carry tasks over unless it is picked
   }
 
+  let aNewOk = '';
   function openAdd() {
     editing = null;
     $('setupPanel').hidden = true; $('addPanel').hidden = false;
     $('addTitle').replaceChildren(document.createTextNode('Add '), Object.assign(document.createElement('span'), {textContent: 'traffic'}));
     $('addHint').textContent = 'Pick the day, write the tasks, press Save. They go straight into the traffic sheet under that day, with the same look and dropdowns.';
     $('addTop').hidden = false; $('aMore').hidden = false; $('aSave').textContent = 'Save to traffic';
-    if (!$('aDate').value) $('aDate').value = nextWork(todayIso());
+    $('aDate').value = todayIso(); aNewOk = '';   // always start on today's traffic; another day has to be picked on purpose
     fillCarry();
     $('aRows').replaceChildren(); addRow(); addRow(); addRow();
     say('aMsg', '');
@@ -2065,6 +2066,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   });
   $('aSave').addEventListener('click', async () => {
     const items = collect();
+    const dayLab = labelOf($('aDate').value);
+    if (!editing && !data.days.includes(dayLab) && aNewOk !== dayLab) {   // a day that isn't in the traffic yet: ask once before making it
+      aNewOk = dayLab;
+      return say('aMsg', '⚠ ' + dayLab + ' is a NEW day in the traffic' + ($('aCarry').value ? ' and open tasks from ' + $('aCarry').value + ' will be copied to it' : '') + '. Press Save again to make it, or change the Traffic day.', false);
+    }
     $('aSave').disabled = true; say('aMsg', 'Saving…', true);
     try {
       if (editing) {
@@ -2077,7 +2083,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         $('aRows').replaceChildren(); addRow(); addRow(); addRow();
         await load();
         if (data.days.includes(r.day)) picked = [r.day];
-        render(); fillCarry();
+        render(); fillCarry(); aNewOk = '';
         say('aMsg', 'Saved under ' + r.day + ': ' + r.added + ' new' + (r.carried ? ', ' + r.carried + ' carried over' : '') + ' ✓', true);
       }
     } catch (e) { failed(e, 'aMsg'); }
