@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798637328';
+window.OM_BUILD = '1798638037';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -1177,8 +1177,39 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     } catch (e) { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; attBusy = false; return showLogin('Please sign in again.'); } toast('Could not do that', m); }
     attBusy = false; drawAtt();
   }
+  /* while the app is open after checking in at the office: if the phone stays more than the radius away for
+     15 minutes, check out by itself at the time they left */
+  let attWatch = null, awaySince = 0, autoBusy = false;
+  const AWAY_MIN = 15;
+  function attWatchSet(on) {
+    if (on && attWatch === null && navigator.geolocation) {
+      attWatch = navigator.geolocation.watchPosition((p) => {
+        const A = data && data.att, o = A && A.office;
+        if (!A || !A.me || A.me.outAt || !o || o.lat == null) return;
+        const R = 6371000, r = Math.PI / 180, x = (p.coords.latitude - o.lat) * r, y = (p.coords.longitude - o.lng) * r;
+        const h = Math.sin(x / 2) ** 2 + Math.cos(o.lat * r) * Math.cos(p.coords.latitude * r) * Math.sin(y / 2) ** 2, d = 2 * R * Math.asin(Math.sqrt(h));
+        const away = p.coords.accuracy <= 100 && d - Math.min(p.coords.accuracy, 50) > o.radius;   // clearly outside, not GPS noise
+        if (!away) { awaySince = 0; awayPos = null; return; }
+        if (!awaySince) awaySince = Date.now();
+        awayPos = {lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy};
+        awayCheck();
+      }, () => {}, {enableHighAccuracy: true, maximumAge: 60000, timeout: 30000});
+      attTick = setInterval(awayCheck, 30000);   // a phone standing still sends no new position, so check the clock too
+    } else if (!on && attWatch !== null) { navigator.geolocation.clearWatch(attWatch); clearInterval(attTick); attWatch = null; awaySince = 0; awayPos = null; }
+  }
+  let awayPos = null, attTick = null;
+  function awayCheck() {
+    if (!awaySince || !awayPos || autoBusy) return;
+    const mins = (Date.now() - awaySince) / 60000;
+    if (mins < AWAY_MIN) return;
+    autoBusy = true;
+    call('checkOut', token, awayPos, {auto: true, away: Math.round(mins)})
+      .then((r) => { data.att = r; drawAtt(); toast('🏁 Checked out by itself', 'You left the office at ' + (r.me && r.me.outAt) + ' · ' + (r.me && r.me.hours) + ' h today'); })
+      .catch(() => {}).finally(() => { autoBusy = false; awaySince = 0; awayPos = null; });
+  }
   function drawAtt(busyText) {
     const A = data.att, bar = $('attBar');
+    attWatchSet(!!(A && A.me && !A.me.outAt && A.me.inPlace === 'Office' && A.office && A.office.lat != null));
     if (!A) { bar.hidden = true; $('attSec').hidden = true; return; }
     bar.hidden = false; bar.replaceChildren(); bar.className = 'attbar';
     const ic = document.createElement('div'); ic.className = 'ai'; const tx = document.createElement('div'); tx.className = 'at'; const b = document.createElement('b'), sm = document.createElement('small'); tx.append(b, sm);
@@ -1192,7 +1223,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const [cls, lab] = placeLabel(m.inPlace, m.inDist);
       ic.textContent = '✅'; b.textContent = 'Checked in at ' + m.inAt + (m.late ? ' · ' + m.late + ' min late' : ''); sm.replaceChildren(pill2(cls, lab));
       if (m.inPlace === 'Outside' || m.inPlace === 'No location') { bar.classList.add('warn'); sm.append(document.createTextNode(' Ahmed will see this.')); }
-      const nt = document.createElement('span'); nt.className = 'dim'; nt.textContent = ' · Check out when you leave (it closes by itself after midnight, marked as no check-out).'; sm.append(nt);
+      const nt = document.createElement('span'); nt.className = 'dim'; nt.textContent = m.inPlace === 'Office' ? ' · Leave the office with the app open and it checks you out by itself. If you forget, midnight uses the last time your app was open.' : ' · If you forget to check out, midnight uses the last time your app was open.'; sm.append(nt);
       btn.textContent = '🏁 Check out'; btn.className = 'btn'; btn.addEventListener('click', () => attGo('out'));
     } else {
       bar.classList.add('done'); ic.textContent = '🏁'; b.textContent = 'Done for today · ' + m.inAt + ' → ' + m.outAt + ' · ' + m.hours + ' h'; sm.textContent = 'See you tomorrow 👋'; btn.hidden = true;
@@ -1220,7 +1251,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         else if (x.off) w.append(pill2(x.off === 'WFH' ? 'WFH' : 'leave', x.off === 'WFH' ? '🏠 WFH (not in yet)' : '🌴 ' + x.off));
         else w.append(pill2('miss', 'Not in yet'));
         cell(tr, x.late ? x.late + ' min' : '—', x.late ? '' : 'dim'); if (x.late) tr.cells[3].style.color = '#FBBF24';
-        cell(tr, x.outAt || '—', x.outAt ? '' : 'dim'); cell(tr, x.hours ? x.hours + ' h' : '—', x.hours ? '' : 'dim');
+        const oc2 = cell(tr, x.outAt || '—', x.outAt ? '' : 'dim'); if (/^Auto/.test(x.outPlace || '')) { oc2.append(document.createTextNode(' ')); oc2.append(pill2('none', x.outPlace.replace(/^Auto \(|\)$/g, '').replace('left office', '🤖 left office').replace('app last open', '🤖 app last open').replace('no check-out', '🤖 no check-out'))); }
+        cell(tr, x.hours ? x.hours + ' h' : '—', x.hours ? '' : 'dim');
       });
     } else {
       tb.innerHTML = '<thead><tr><th>Person</th><th>Days in</th><th>Office</th><th>WFH</th><th>Outside</th><th>No location</th><th>Late</th><th>Late min</th><th>Hours</th><th>No check-out</th></tr></thead>';
