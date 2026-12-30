@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798628830';
+window.OM_BUILD = '1798629214';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -343,6 +343,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     .chip { font-weight: 700; transition: transform .15s ease, border-color .15s ease; }
     .chip:hover { transform: translateY(-1px); border-color: var(--lime); }
   }
+  #taskRows tr.open { cursor: pointer; }
   td.dlEdit { cursor: pointer; text-decoration: underline dotted rgba(226,229,27,.5); text-underline-offset: 4px; }
   td.dlEdit:hover { color: var(--lime) !important; }
   .dlInp { background: #0f0f0f; color: #fff; border: 1px solid var(--lime); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; }
@@ -391,6 +392,17 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .attimg { display:block; width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: #000; }
   .chipf { display:inline-flex; align-items:center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12px; margin: 0 6px 6px 0; }
   .chipf button { background: transparent; border: 0; color: var(--mute); cursor: pointer; }
+  .chipf img { width: 34px; height: 34px; object-fit: cover; border-radius: 6px; margin-left: -6px; }
+  .attimg { cursor: zoom-in; }
+  .thread .box.drop { outline: 2px dashed var(--lime); outline-offset: -8px; }
+  #lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.92); display: grid; grid-template-rows: auto 1fr; }
+  #lightbox[hidden] { display: none; }
+  #lightbox .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; color: #fff; font-size: 13px; }
+  #lightbox .bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lightbox .bar div { display: flex; gap: 8px; flex: none; }
+  #lightbox .pic { overflow: auto; display: grid; place-items: center; padding: 0 10px 10px; }
+  #lightbox img { max-width: 100%; max-height: calc(100dvh - 70px); object-fit: contain; cursor: zoom-in; }
+  #lightbox img.full { max-width: none; max-height: none; cursor: zoom-out; }
   .thread label.tb { display:inline-block; }
   .thread .row { display:flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 12px; color: var(--mute); }
   /* loading screen */
@@ -627,7 +639,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <div class="msgs" id="thMsgs"></div>
     <div class="ft">
       <textarea id="thText" placeholder="Write the brief or a message… (Enter to send, Shift+Enter for a new line)"></textarea>
-      <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <span id="thPicked"></span></span><span>Up to 200 MB a file · kept 90 days</span></div>
+      <div class="row"><span><label class="tb" for="thFile">📎 Attach files</label><input type="file" id="thFile" multiple hidden> <label class="tb" for="thPhotos">🖼 Photos</label><input type="file" id="thPhotos" accept="image/*" multiple hidden> <span id="thPicked"></span></span><span>Photos stay in full quality · up to 200 MB a file · kept 90 days · you can also paste or drop them here</span></div>
       <div class="row"><label id="thKindWrap"><input type="checkbox" id="thKind"> Send as the brief</label><label id="thAmendWrap" hidden><input type="checkbox" id="thAmend"> ✏️ Send as an amend</label><span id="thMsg"></span><span><button class="btn" id="thDeliver" type="button" hidden>📤 Deliver</button> <button class="btn lime" id="thSend" type="button">Send</button></span></div>
     </div>
   </div>
@@ -661,6 +673,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <canvas id="confetti" hidden></canvas>
+<div id="lightbox" hidden role="dialog" aria-label="Photo"><div class="bar"><span id="lbName"></span><div><a class="btn" id="lbDl" download>⬇ Download original</a><button class="btn" id="lbX" type="button">✕ Close</button></div></div><div class="pic"><img id="lbImg" alt=""></div></div>
 <div class="cele" id="cele" hidden role="dialog" aria-label="Task done">
   <div class="box"><span class="star">✳</span><h3 id="celeH"></h3><p id="celeT"></p><div class="big" id="celeTime"></div><div class="tag">One more done. There's always one more.</div></div>
 </div>
@@ -867,6 +880,12 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const fl = flagsOf(t);
       if (fl.length) tr.className = 'flagged';
       tr.dataset.dept = String(t.Dept || '').replace(/[^A-Za-z]/g, ''); tr.dataset.g = group(t.Status);
+      tr.classList.add('open'); tr.title = 'Open the brief, chat and delivery';
+      tr.addEventListener('click', (e) => {   // press anywhere on the row to open its brief / chat / delivery
+        if (e.target.closest('button, select, input, a, label, textarea, .dlEdit, .tm, .act')) return;
+        if (String(getSelection && getSelection()).trim()) return;   // don't open while selecting text
+        openThread(t);
+      });
       cell(tr, t.Day, 'dim'); { const dc = tr.insertCell(); const ds = document.createElement('span'); ds.className = 'dept ' + String(t.Dept || '').replace(/[^A-Za-z]/g, ''); ds.textContent = t.Dept; dc.append(ds); } cell(tr, t.Account, 'acc');
       const tc = cell(tr, t.Task);
       if (fl.length) { const br = document.createElement('div'); fl.forEach((f) => { const s = document.createElement('span'); s.className = 'fl ' + f.k; s.textContent = f.label; br.append(s); }); tc.append(br); }
@@ -1134,9 +1153,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function paintPicked() {
     $('thPicked').replaceChildren(...thFiles.map((u, i) => {
       const s = document.createElement('span'); s.className = 'chipf';
-      s.textContent = '📎 ' + u.f.name + ' · ' + kb(u.f.size) + (u.err ? ' · ✕ ' + u.err : u.mark ? ' · ✓' : ' · ' + (u.pct || 0) + '%') + (u.mode === 'direct' ? ' ⚡' : u.mode === 'slow' ? ' 🐢' : '');
+      s.textContent = (u.thumb ? '' : '📎 ') + u.f.name + ' · ' + kb(u.f.size) + (u.err ? ' · ✕ ' + u.err : u.mark ? ' · ✓' : ' · ' + (u.pct || 0) + '%') + (u.mode === 'direct' ? ' ⚡' : u.mode === 'slow' ? ' 🐢' : '');
       const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + u.f.name);
-      x.addEventListener('click', () => { thFiles.splice(i, 1); paintPicked(); }); s.append(x); return s;
+      x.addEventListener('click', () => { thFiles.splice(i, 1); paintPicked(); }); s.append(x);
+      if (u.thumb) { const im = document.createElement('img'); im.src = u.thumb; im.alt = ''; s.prepend(im); }
+      return s;
     }));
     $('thSend').textContent = willDeliver() ? '📤 Deliver' : 'Send';
   }
@@ -1163,11 +1184,33 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     u.mark = '[[file:' + r.id + '|' + r.name + '|' + r.size + '|' + r.mime + ']]'; paintPicked();
     return u.mark;
   }
-  $('thFile').addEventListener('change', () => {
-    const t = thTask;
-    [...$('thFile').files].forEach((f) => { const u = {f, pct: 0}; u.p = uploadOne(t, u).catch((e) => { u.err = errText(e); paintPicked(); throw e; }); u.p.catch(() => {}); thFiles.push(u); });
-    $('thFile').value = ''; paintPicked();
+  // the file is sent exactly as it is (no shrinking), so photos keep their full quality
+  function addFiles(list) {
+    const t = thTask; if (!t) return;
+    [...list].forEach((f, i) => {
+      if (!f.name || f.name === 'image.png') { try { f = new File([f], 'photo-' + new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-') + (i ? '-' + i : '') + '.' + ((f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')), {type: f.type}); } catch (e) {} }
+      const u = {f, pct: 0}; if (/^image\//.test(f.type)) { try { u.thumb = URL.createObjectURL(f); } catch (e) {} }
+      u.p = uploadOne(t, u).catch((e) => { u.err = errText(e); paintPicked(); throw e; }); u.p.catch(() => {}); thFiles.push(u);
+    });
+    paintPicked();
+  }
+  $('thFile').addEventListener('change', () => { addFiles($('thFile').files); $('thFile').value = ''; });
+  $('thPhotos').addEventListener('change', () => { addFiles($('thPhotos').files); $('thPhotos').value = ''; });
+  $('thText').addEventListener('paste', (e) => {   // paste a screenshot or a copied photo straight into the chat
+    const fs = [...((e.clipboardData && e.clipboardData.items) || [])].filter((x) => x.kind === 'file').map((x) => x.getAsFile()).filter(Boolean);
+    if (fs.length) { e.preventDefault(); addFiles(fs); }
   });
+  { const bx = $('thread').querySelector('.box');
+    bx.addEventListener('dragover', (e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); bx.classList.add('drop'); } });
+    bx.addEventListener('dragleave', (e) => { if (e.target === bx) bx.classList.remove('drop'); });
+    bx.addEventListener('drop', (e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); bx.classList.remove('drop'); addFiles(e.dataTransfer.files); }); }
+  function lightbox(url, name) {
+    $('lbImg').src = url; $('lbImg').alt = name; $('lbImg').classList.remove('full'); $('lbName').textContent = name; $('lbDl').href = url; $('lbDl').download = name; $('lightbox').hidden = false;
+  }
+  $('lbX').addEventListener('click', () => { $('lightbox').hidden = true; });
+  $('lbImg').addEventListener('click', () => $('lbImg').classList.toggle('full'));
+  $('lightbox').addEventListener('click', (e) => { if (e.target.id === 'lightbox' || e.target.classList.contains('pic')) $('lightbox').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lightbox').hidden) $('lightbox').hidden = true; });
   function attachment(el, id, name, size, mime) {
     const a = document.createElement('div'); a.className = 'att';
     const lab = document.createElement('span'); lab.textContent = '📎 ' + name + ' · ' + kb(size);
@@ -1186,7 +1229,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         }
         const blob = new Blob(parts, {type: f.mime});
         const url = URL.createObjectURL(blob);
-        if (/^image\//.test(f.mime)) { const img = document.createElement('img'); img.src = url; img.className = 'attimg'; img.alt = name; a.append(img); }
+        if (/^image\//.test(f.mime)) { const img = document.createElement('img'); img.src = url; img.className = 'attimg'; img.alt = name; img.title = 'Open full size'; img.addEventListener('click', () => lightbox(url, name)); a.append(img); }
         else if (/^video\//.test(f.mime)) { const v = document.createElement('video'); v.src = url; v.controls = true; v.className = 'attimg'; a.append(v); }
         const dl = document.createElement('a'); dl.href = url; dl.download = name; dl.target = '_blank'; dl.rel = 'noopener'; dl.textContent = '⬇ Download'; a.append(dl);
         btn.remove();
