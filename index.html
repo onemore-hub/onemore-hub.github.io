@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798629214';
+window.OM_BUILD = '1798629713';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -811,7 +811,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (!picked.length || !picked.every((d) => data.days.includes(d))) picked = data.days.length ? [data.days[data.days.length - 1]] : [];
     const many = me.role !== 'team';
     $('personWrap').hidden = !many;
-    $('deptWrap').hidden = !many;
+    $('deptWrap').hidden = !['admin', 'am'].includes(me.role);   // the Team filter: admins and account managers only
+    if ($('deptWrap').hidden) $('dept').value = '';
     $('amWrap').hidden = me.role !== 'admin';
     $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
