@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798625190';
+window.OM_BUILD = '1798627802';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -139,6 +139,15 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .drawer .dx { flex: none; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--line); background: #1b1b1b; color: #fff; font-size: 15px; line-height: 1; cursor: pointer; display: grid; place-items: center; transition: border-color .15s, color .15s, transform .15s; }
   .drawer .dx:hover { border-color: var(--lime); color: var(--lime); transform: rotate(90deg); }
   .drawer .it { border-top:1px solid var(--line); padding: 10px 0; font-size: 13px; }
+  .calf { display: grid; gap: 12px; margin-top: 8px; }
+  .calf label { display: grid; gap: 6px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--mute); }
+  .calf label.chk { display: flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: 0; text-transform: none; color: #fff; }
+  .calf select, .calf input[type=date] { background: #0f0f0f; color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; color-scheme: dark; letter-spacing: 0; text-transform: none; }
+  .calf select:focus, .calf input:focus { outline: none; border-color: var(--lime); }
+  .calf .hint { color: var(--mute); font-size: 12px; margin: 0; }
+  .calf .row-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+  .calf #cMsg { margin-right: auto; font-size: 12px; }
+  #calDrawer { width: min(400px, calc(100vw - 32px)); z-index: 58; }
   .drawer .it small { display:block; color: var(--mute); font-size: 11px; margin-top: 2px; }
   .drawer .it.new { color: var(--lime); }
   .drawer ol { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color:#ddd; line-height: 1.6; }
@@ -533,9 +542,10 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
 
   <section id="calSec">
     <h2><i>✳</i>Content calendars</h2>
-    <p class="sub">From the Calendar Tracker: counted back from the day each current calendar ends.</p>
+    <p class="sub">From the Calendar Tracker: counted back from the day each current calendar ends. Press Edit to change one, or add a new calendar.</p>
+    <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="calAdd" type="button">＋ Add calendar</button></div>
     <div class="card"><table>
-      <thead><tr><th>Account</th><th>AM</th><th>Month</th><th>Covered until</th><th>Start by</th><th>Send to client by</th><th>Where now</th><th>With who</th><th>Status</th></tr></thead>
+      <thead><tr><th>Account</th><th>AM</th><th>Month</th><th>Covered until</th><th>Start by</th><th>Send to client by</th><th>Where now</th><th>With who</th><th>Status</th><th></th></tr></thead>
       <tbody id="calRows"></tbody>
     </table></div>
   </section>
@@ -547,6 +557,18 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   <div class="dhd"><h4>Notifications</h4><button class="dx" id="bellX" type="button" aria-label="Close notifications" title="Close">✕</button></div>
   <div id="bellList"></div>
   <div class="row-actions"><button class="btn" id="alertsOn" type="button">Turn on pop-up alerts</button><button class="btn" id="bellClose" type="button">Close</button></div>
+</div>
+<div class="drawer" id="calDrawer" hidden>
+  <div class="dhd"><h4 id="calTitle">Calendar</h4><button class="dx" id="calX" type="button" aria-label="Close" title="Close">✕</button></div>
+  <div class="calf">
+    <label>Account<select id="cAcc"></select></label>
+    <label>Month<select id="cMonth"></select></label>
+    <label>Calendar covered until<input id="cCov" type="date"></label>
+    <label>Brief received on<input id="cBrief" type="date"></label>
+    <label class="chk"><input id="cAppr" type="checkbox"> Approved by the client ✔</label>
+    <p class="hint">Start by, send-to-client date, where it is and with who are worked out by themselves.</p>
+    <div class="row-actions"><span id="cMsg"></span><button class="btn" id="calCancel" type="button">Cancel</button><button class="btn lime" id="calSave" type="button">Save</button></div>
+  </div>
 </div>
 <div class="drawer" id="saveDrawer" hidden>
   <h4>Save the app</h4>
@@ -907,15 +929,49 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const cb = $('calRows'); cb.replaceChildren();
       const am = $('am').value;
       const cals = data.calendars.filter((c) => !am || c.AM === am);
-      if (!cals.length) msg(cb, 9, 'No calendars yet.');
+      if (!cals.length) msg(cb, 10, 'No calendars yet. Press ＋ Add calendar.');
       cals.forEach((c) => {
         const tr = cb.insertRow();
         cell(tr, c.Account, 'acc'); cell(tr, c.AM, 'dim'); cell(tr, c.Month, 'dim'); cell(tr, c.CoveredUntil, 'dim'); cell(tr, c.StartBy, 'dim'); cell(tr, c.SendBy, 'dim'); cell(tr, c.WhereNow); cell(tr, c.WithWho);
         const d = String(c.Done || '');
         pill(tr.insertCell(), d, /Done/.test(d) ? 'done' : /Late/.test(d) ? 'late' : /With client|Not in traffic/.test(d) ? 'waiting' : /In progress/.test(d) ? 'onit' : 'notstarted');
+        const ec = tr.insertCell(); ec.className = 'act';
+        if (c.row) { const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = 'Edit'; eb.addEventListener('click', () => calOpen(c)); ec.append(eb); }
       });
+      $('calAdd').hidden = !(data.calAccounts && data.calAccounts.length);
     }
   }
+
+  /* ---------- content calendars: admins and account managers edit them here ---------- */
+  let calRow = 0;
+  function calOpen(c) {
+    calRow = c ? c.row : 0;
+    $('calTitle').textContent = c ? c.Account + ' · ' + c.Month : 'New calendar';
+    const accs = (data.calAccounts || []).slice();
+    if (c && !accs.some((x) => x.a === c.Account)) accs.unshift({a: c.Account, am: c.AM});
+    $('cAcc').replaceChildren(...accs.map((x) => new Option(x.a + (x.am && data.me.role === 'admin' ? ' · ' + x.am : ''), x.a)));
+    const months = (data.calMonths || []).slice(); if (c && c.Month && !months.includes(c.Month)) months.unshift(c.Month);
+    $('cMonth').replaceChildren(...months.map((m) => new Option(m, m)));
+    $('cAcc').value = c ? c.Account : (accs[0] ? accs[0].a : ''); $('cMonth').value = c ? c.Month : (months[0] || '');
+    $('cCov').value = c ? c.coveredIso || '' : ''; $('cBrief').value = c ? c.briefIso || '' : ''; $('cAppr').checked = !!(c && c.approved);
+    $('cMsg').textContent = ''; $('cMsg').className = '';
+    $('calDrawer').hidden = false; $('cAcc').focus();
+  }
+  const calClose = () => { $('calDrawer').hidden = true; };
+  $('calAdd').addEventListener('click', () => calOpen(null));
+  $('calX').addEventListener('click', calClose); $('calCancel').addEventListener('click', calClose);
+  $('calSave').addEventListener('click', async () => {
+    const b = $('calSave'); b.disabled = true; $('cMsg').className = ''; $('cMsg').textContent = 'Saving…';
+    try {
+      const r = await call('saveCalendar', token, {row: calRow, account: $('cAcc').value, month: $('cMonth').value, covered: $('cCov').value, brief: $('cBrief').value, approved: $('cAppr').checked});
+      data.calendars = (r.calendars || []).filter((c) => data.me.role === 'admin' || c.AM === data.me.name);
+      calClose(); render(); toast('Calendar saved ✓', $('cAcc').value + ' · ' + $('cMonth').value);
+    } catch (e) {
+      const m = errText(e);
+      if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+      $('cMsg').className = 'bad-msg'; $('cMsg').textContent = m;
+    } finally { b.disabled = false; }
+  });
 
   /* ---------- flags and tile filters ---------- */
   function amendCell(td, t) {   // how many amends were sent on this task; orange while any is still open
