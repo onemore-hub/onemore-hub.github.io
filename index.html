@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798559443';
+window.OM_BUILD = '1798623677';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -270,6 +270,52 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     #ai { inset: 0; width: 100vw; height: calc(100dvh - 66px - env(safe-area-inset-bottom)); border: 0; border-radius: 0; bottom: auto; right: auto; }
     .drawer { top: 0; right: 0; left: 0; width: 100vw; max-height: none; height: calc(100dvh - 66px - env(safe-area-inset-bottom)); border: 0; border-radius: 0; z-index: 49; }
   }
+
+  /* ---------- v2 look (laptop): clearer text, bold headers, rows that lift on hover ---------- */
+  @media (min-width: 721px) {
+    .card:has(#taskRows) { background: transparent; border: 0; padding: 0; }
+    .card:has(#taskRows) table { border-collapse: separate; border-spacing: 0 8px; font-size: 14px; }
+    .card:has(#taskRows) th { color: #fff; font-weight: 900; font-size: 11.5px; letter-spacing: .12em; border-bottom: 0; padding: 4px 14px 2px; }
+    .card:has(#taskRows) th:first-child { color: var(--lime); }
+    #taskRows td { background: #171717; border-top: 1px solid #262626; border-bottom: 1px solid #262626; padding: 14px; vertical-align: middle; transition: background .18s ease, border-color .18s ease; }
+    #taskRows td { padding: 12px 8px; }
+    #taskRows td:nth-child(1), #taskRows td:nth-child(6) { font-size: 13px; }
+    #taskRows .tm { min-width: 104px; }
+    #taskRows td:nth-child(7) { width: 1%; white-space: nowrap; }
+    #taskRows .act button { padding: 4px 7px; }
+    #taskRows td:first-child { border-left: 1px solid #262626; border-radius: 14px 0 0 14px; }
+    #taskRows td:last-child { border-right: 1px solid #262626; border-radius: 0 14px 14px 0; }
+    #taskRows tr { transition: transform .18s ease, box-shadow .18s ease; }
+    #taskRows tr:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+    #taskRows tr:hover td { background: #1E1E1E; border-color: #3a3a12; }
+    #taskRows tr:hover td:first-child { box-shadow: inset 4px 0 0 var(--lime); }
+    #taskRows tr.flagged td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+    #taskRows td.acc { font-size: 15.5px; font-weight: 900; letter-spacing: .01em; white-space: normal; min-width: 90px; }
+    #taskRows td:nth-child(4) { color: #F4F4F4; font-weight: 600; line-height: 1.35; min-width: 150px; }
+    #taskRows td:nth-child(1) { color: #BDBDBD; font-weight: 700; }
+    #taskRows td:nth-child(5) { color: #fff; font-weight: 700; }
+    #taskRows td:nth-child(6) { color: #D6D6D6; font-weight: 600; }
+    #taskRows td:nth-child(2) span.dept { display: inline-block; border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+    .dept.Creative { background: rgba(167,139,250,.22); color: #D4C8FF; }
+    .dept.Art { background: rgba(244,114,182,.22); color: #FFC2E2; }
+    .dept.Studio { background: rgba(56,189,248,.16); color: #7DD3FC; }
+    #taskRows .st, #taskRows .pill { font-size: 12px; padding: 7px 14px; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(255,255,255,.04) inset; transition: transform .15s ease, filter .15s ease; }
+    #taskRows select.st { width: auto; min-width: 0; padding-right: 30px; field-sizing: content; }
+    #taskRows td:nth-child(1) { white-space: nowrap; }
+    #taskRows .st:hover { transform: scale(1.04); filter: brightness(1.12); }
+    #taskRows .g-waiting { background-color: rgba(245,165,36,.22); }
+    #taskRows .bf { margin-top: 8px; font-size: 11.5px; padding: 5px 12px; background: #101010; transition: border-color .15s ease, color .15s ease, transform .15s ease; }
+    #taskRows .bf:hover { transform: translateY(-1px); color: var(--lime); }
+    #taskRows .flagsel { border-radius: 999px; }
+    .tile { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .tile .k { font-weight: 800; color: #CFCFCF; }
+    .tile.click:hover { transform: translateY(-3px); border-color: var(--lime); box-shadow: 0 10px 26px rgba(0,0,0,.5); }
+    .chip { font-weight: 700; transition: transform .15s ease, border-color .15s ease; }
+    .chip:hover { transform: translateY(-1px); border-color: var(--lime); }
+  }
+  td.dlEdit { cursor: pointer; text-decoration: underline dotted rgba(226,229,27,.5); text-underline-offset: 4px; }
+  td.dlEdit:hover { color: var(--lime) !important; }
+  .dlInp { background: #0f0f0f; color: #fff; border: 1px solid var(--lime); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; }
   .bf { display:inline-block; margin: 6px 6px 0 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 800; cursor: pointer; border: 1px solid var(--line); background: transparent; color: #ddd; }
   .bf:hover { border-color: var(--lime); }
   .bf.ok { border-color: var(--lime); color: var(--lime); }
@@ -777,12 +823,13 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const tr = tb.insertRow();
       const fl = flagsOf(t);
       if (fl.length) tr.className = 'flagged';
-      cell(tr, t.Day, 'dim'); cell(tr, t.Dept, 'dim'); cell(tr, t.Account, 'acc');
+      cell(tr, t.Day, 'dim'); { const dc = tr.insertCell(); const ds = document.createElement('span'); ds.className = 'dept ' + String(t.Dept || '').replace(/[^A-Za-z]/g, ''); ds.textContent = t.Dept; dc.append(ds); } cell(tr, t.Account, 'acc');
       const tc = cell(tr, t.Task);
       if (fl.length) { const br = document.createElement('div'); fl.forEach((f) => { const s = document.createElement('span'); s.className = 'fl ' + f.k; s.textContent = f.label; br.append(s); }); tc.append(br); }
       briefChip(tc, t);
       const oc = cell(tr, t.Owner); oc.title = owners(t).map((o) => titles[o] ? titles[o].fullName + (titles[o].title ? ' · ' + titles[o].title : '') : o).join('\n');
-      cell(tr, t.Deadline, 'dim');
+      const dlc = cell(tr, t.Deadline, 'dim');
+      if (isAdmin) deadlineEdit(dlc, t);
       const td = tr.insertCell();
       if (t.canEdit) {
         const sel = document.createElement('select');
@@ -884,6 +931,32 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (t.DeadlineISO && t.DeadlineISO < todayIso() && g !== 'done' && g !== 'cancelled') out.push({k: 'late', label: '⏰ Late'});
     return out;
   };
+  /* admin: press the deadline to change it right here */
+  function deadlineEdit(td, t) {
+    td.classList.add('dlEdit'); td.title = 'Press to change the deadline';
+    td.addEventListener('click', () => {
+      if (td.querySelector('input')) return;
+      const inp = document.createElement('input'); inp.type = 'date'; inp.className = 'dlInp'; inp.value = t.DeadlineISO || '';
+      td.replaceChildren(inp); inp.focus(); try { inp.showPicker(); } catch (e) {}
+      const back = () => { td.textContent = t.Deadline; };
+      inp.addEventListener('blur', () => setTimeout(() => { if (td.contains(inp)) back(); }, 150));
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Escape') back(); });
+      inp.addEventListener('change', async () => {
+        const v = inp.value; if (!v || v === t.DeadlineISO) return back();
+        const was = [t.DeadlineISO, t.Deadline];
+        t.DeadlineISO = v; t.Deadline = new Date(v + 'T12:00:00').toLocaleDateString('en-US', {month: 'long', day: 'numeric'});
+        back(); td.append(Object.assign(document.createElement('span'), {className: 'note', textContent: '🕓'}));
+        try {
+          await call('updateTask', token, t.key, {Day: t.Day, Task: t.Task}, {dept: t.Dept, account: t.Account, task: t.Task, owner: String(t.Owner || ''), deadline: v, status: t.Status, comment: t.Comment || ''});
+          render(); toast('Deadline changed ✓', t.Account + ' · ' + t.Task + ' → ' + t.Deadline);
+        } catch (e) {
+          const m = errText(e);
+          if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+          [t.DeadlineISO, t.Deadline] = was; render(); toast('Not saved', m);
+        }
+      });
+    });
+  }
   const tileMatch = (t) => !tileF || (tileF === 'amend' ? openAmends(t) > 0 : tileF === 'flag' ? flagsOf(t).length > 0 : tileF === 'nobrief' ? needsBrief(t) : group(t.Status) === tileF);
   const canFlag = (t) => { const r = data.me.role; return r === 'admin' || (r === 'am' && t.AM === data.me.name) || (r === 'creative_director' && t.Dept === 'Creative') || (r === 'art_director' && t.Dept === 'Art'); };
   function flagControl(td, t) {
