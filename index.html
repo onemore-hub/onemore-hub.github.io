@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798627802';
+window.OM_BUILD = '1798628524';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -240,6 +240,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     .card:has(#taskRows) table, .card:has(#taskRows) tbody { display: block; }
     .card:has(#taskRows) thead { display: none; }
     #taskRows tr { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+    #taskRows tr[data-dept=Creative] { background: #221d33; border-color: #3b3160; box-shadow: inset 5px 0 0 #A78BFA; }
+    #taskRows tr[data-dept=Art] { background: #2d1b26; border-color: #5a2f47; box-shadow: inset 5px 0 0 #F472B6; }
+    #taskRows tr[data-dept=Studio] { background: #16252f; border-color: #24475c; box-shadow: inset 5px 0 0 #38BDF8; }
+    #taskRows tr.flagged { box-shadow: inset 5px 0 0 var(--red); }
+    #taskRows tr.flagged td:first-child { box-shadow: none; }
     #taskRows td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; }
     #taskRows td:nth-child(1) { grid-column: 1; grid-row: 1; color: var(--mute); font-size: 11px; }
     #taskRows td:nth-child(2) { grid-column: 2; grid-row: 1; color: var(--mute); font-size: 11px; text-align: right; }
@@ -302,7 +307,17 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     #taskRows tr:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,.55); }
     #taskRows tr:hover td { background: #1E1E1E; border-color: #3a3a12; }
     #taskRows tr:hover td:first-child { box-shadow: inset 4px 0 0 var(--lime); }
-    #taskRows tr.flagged td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+    #taskRows tr[data-dept=Creative] td { background: #221d33; border-color: #3b3160; }
+    #taskRows tr[data-dept=Art] td { background: #2d1b26; border-color: #5a2f47; }
+    #taskRows tr[data-dept=Studio] td { background: #16252f; border-color: #24475c; }
+    #taskRows tr[data-dept=Creative] td:first-child { box-shadow: inset 5px 0 0 #A78BFA; }
+    #taskRows tr[data-dept=Art] td:first-child { box-shadow: inset 5px 0 0 #F472B6; }
+    #taskRows tr[data-dept=Studio] td:first-child { box-shadow: inset 5px 0 0 #38BDF8; }
+    #taskRows tr[data-dept=Creative]:hover td { background: #2a2340; }
+    #taskRows tr[data-dept=Art]:hover td { background: #37212f; }
+    #taskRows tr[data-dept=Studio]:hover td { background: #1b2e3a; }
+    #taskRows tr:hover td:first-child { box-shadow: inset 5px 0 0 var(--lime); }
+    #taskRows tr.flagged td:first-child { box-shadow: inset 5px 0 0 var(--red); }
     #taskRows td.acc { font-size: 15.5px; font-weight: 900; letter-spacing: .01em; white-space: normal; min-width: 90px; }
     #taskRows td:nth-child(4) { color: #F4F4F4; font-weight: 600; line-height: 1.35; min-width: 150px; }
     #taskRows td:nth-child(1) { color: #BDBDBD; font-weight: 700; }
@@ -849,6 +864,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const tr = tb.insertRow();
       const fl = flagsOf(t);
       if (fl.length) tr.className = 'flagged';
+      tr.dataset.dept = String(t.Dept || '').replace(/[^A-Za-z]/g, ''); tr.dataset.g = group(t.Status);
       cell(tr, t.Day, 'dim'); { const dc = tr.insertCell(); const ds = document.createElement('span'); ds.className = 'dept ' + String(t.Dept || '').replace(/[^A-Za-z]/g, ''); ds.textContent = t.Dept; dc.append(ds); } cell(tr, t.Account, 'acc');
       const tc = cell(tr, t.Task);
       if (fl.length) { const br = document.createElement('div'); fl.forEach((f) => { const s = document.createElement('span'); s.className = 'fl ' + f.k; s.textContent = f.label; br.append(s); }); tc.append(br); }
