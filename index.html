@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798632234';
+window.OM_BUILD = '1798634805';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -170,6 +170,19 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .sc-row .bar { grid-column: 2 / 4; height: 5px; border-radius: 9px; background: #222; overflow: hidden; }
   .sc-row .bar i { display: block; height: 100%; border-radius: 9px; }
   .sc-row em { font-style: normal; font-weight: 900; }
+  .offs { display: grid; gap: 8px; }
+  .off { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; background: #141414; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+  .off .ic { font-size: 22px; }
+  .off .t1 { font-weight: 900; font-size: 14px; }
+  .off .t2 { font-size: 12px; color: #bbb; margin-top: 2px; }
+  .off .t3 { font-size: 12px; color: var(--mute); margin-top: 2px; }
+  .off .st { font-size: 11px; font-weight: 900; border-radius: 999px; padding: 4px 10px; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  .off .st.Pending { background: #3a2f0b; color: #FBBF24; } .off .st.Approved { background: #0f2e1b; color: #4ADE80; } .off .st.Rejected { background: #3a1212; color: #F87171; } .off .st.Cancelled { background: #222; color: #888; }
+  .off .acts { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: flex-end; }
+  .off .acts button { background: #1b1b1b; color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .off .acts button.ok { border-color: #4ADE80; color: #4ADE80; } .off .acts button.no { border-color: #F87171; color: #F87171; }
+  .offtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  #offDrawer { width: min(400px, calc(100vw - 32px)); z-index: 58; }
   .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .mppl label { display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: #ddd !important; cursor: pointer; }
@@ -608,6 +621,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <div class="meets" id="meetList"></div>
   </section>
 
+  <section id="offSec" hidden>
+    <h2><i>✳</i>Time off &amp; work from home</h2>
+    <p class="sub" id="offSub">Ask for a leave or a work-from-home day. Your director (and Ahmed) will answer it here.</p>
+    <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="offLeave" type="button">🌴 Request leave</button> <button class="btn" id="offWfh" type="button">🏠 Work from home</button></div>
+    <div class="offtabs" id="offTabs"></div>
+    <div id="offList"></div>
+  </section>
+
   <section id="teamSec">
     <h2><i>✳</i>The team</h2>
     <p class="sub">Everyone's load for the days you picked. Press a card to see only that person's tasks.</p>
@@ -665,6 +686,17 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <label>Notes<textarea id="mNotes" rows="2" placeholder="Optional"></textarea></label>
     <p class="hint">Only the people you pick (and the admins) will see this meeting. They get a notification.</p>
     <div class="row-actions"><span id="mMsg"></span><button class="btn" id="meetCancel" type="button">Cancel</button><button class="btn lime" id="meetSave" type="button">Save</button></div>
+  </div>
+</div>
+<div class="drawer" id="offDrawer" hidden>
+  <div class="dhd"><h4 id="offTitle">Request leave</h4><button class="dx" id="offX" type="button" aria-label="Close" title="Close">✕</button></div>
+  <div class="calf">
+    <label id="oKindWrap">Kind of leave<select id="oKind"></select></label>
+    <div class="mrow2"><label>From<input id="oFrom" type="date"></label><label>To<input id="oTo" type="date"></label></div>
+    <p class="hint" id="oDays"></p>
+    <label>Reason<textarea id="oReason" rows="2" placeholder="Optional"></textarea></label>
+    <p class="hint" id="oWho"></p>
+    <div class="row-actions"><span id="oMsg"></span><button class="btn" id="offCancel" type="button">Cancel</button><button class="btn lime" id="offSend" type="button">Send request</button></div>
   </div>
 </div>
 <div class="drawer" id="scoreDrawer" hidden>
@@ -903,7 +935,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('amWrap').hidden = me.role !== 'admin';
     $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
-    drawMeetings();
+    drawMeetings(); drawOff();
     const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
     const keepP = $('person').value;
     $('person').replaceChildren(new Option('Everyone', ''), ...[...names].sort().map((n) => new Option(n, n)));
@@ -1067,6 +1099,86 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       $('calAdd').hidden = !(data.calAccounts && data.calAccounts.length);
     }
   }
+
+  /* ---------- time off: leave and work from home ---------- */
+  let offType = 'Leave', offTab = 'mine';
+  const offDays = (a, b) => { if (!a || !b || b < a) return 0; let n = 0; for (let d = new Date(a + 'T12:00:00Z'); d <= new Date(b + 'T12:00:00Z') && n < 400; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 5) n++; return n; };
+  const fmtD = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+  const offWhen = (x) => fmtD(x.from) + (x.to !== x.from ? ' → ' + fmtD(x.to) : '') + ' · ' + x.days + ' day' + (x.days > 1 ? 's' : '');
+  const offLabel = (x) => x.type === 'WFH' ? '🏠 Work from home' : '🌴 ' + (x.kind || 'Annual') + ' leave';
+  function drawOff() {
+    const me = data.me, list = data.off || [], admin = me.role === 'admin', lead = admin || ['creative_director', 'art_director'].includes(me.role) || list.some((x) => !x.mine);
+    $('offSec').hidden = false;
+    $('offLeave').hidden = admin; $('offWfh').hidden = admin;
+    $('offSub').textContent = admin ? 'Everyone\'s leave and work-from-home requests, and the totals for this year.' : lead ? 'Ask for yours, and answer your team\'s requests.' : 'Ask for a leave or a work-from-home day. Your director (and Ahmed) will answer it here.';
+    const waiting = list.filter((x) => x.canDecide).length;
+    const tabs = [];
+    if (!admin) tabs.push(['mine', 'My requests']);
+    if (lead) tabs.push(['team', (admin ? 'Requests' : 'My team') + (waiting ? ' · ' + waiting + ' waiting' : '')]);
+    if (admin) tabs.push(['totals', '📊 Totals']);
+    if (!tabs.some((t) => t[0] === offTab)) offTab = tabs[0][0];
+    $('offTabs').hidden = tabs.length < 2;
+    $('offTabs').replaceChildren(...tabs.map(([k, l]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb' + (offTab === k ? ' go' : ''); b.textContent = l; b.addEventListener('click', () => { offTab = k; drawOff(); }); return b; }));
+    const box = $('offList'); box.replaceChildren();
+    if (offTab === 'totals') {
+      const tt = document.createElement('div'); tt.className = 'card'; const tb = document.createElement('table');
+      tb.innerHTML = '<thead><tr><th>Person</th><th>Team</th><th>Leave days (year)</th><th>Sick days (year)</th><th>WFH this month</th><th>WFH (year)</th><th>Waiting</th></tr></thead>';
+      const body = document.createElement('tbody');
+      (data.offTotals || []).forEach((t) => { const tr = body.insertRow(); ownerChips(cell(tr, t.name), t.name); cell(tr, t.team || '—', 'dim'); cell(tr, t.leaveYear); cell(tr, t.sickYear); cell(tr, t.wfhMonth); cell(tr, t.wfhYear); cell(tr, t.pending || '—', t.pending ? '' : 'dim'); });
+      tb.append(body); tt.append(tb); box.append(tt); return;
+    }
+    const rows = list.filter((x) => offTab === 'mine' ? x.mine : !x.mine);
+    if (!rows.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = offTab === 'mine' ? 'No requests yet.' : 'No requests from your team yet.'; box.append(e); return; }
+    const wrap = document.createElement('div'); wrap.className = 'offs';
+    rows.sort((a, b) => (b.status === 'Pending') - (a.status === 'Pending') || b.askedAt.localeCompare(a.askedAt)).forEach((x) => {
+      const d = document.createElement('div'); d.className = 'off'; d.id = 'off-' + x.id;
+      const ic = document.createElement('div'); ic.className = 'ic'; ic.textContent = x.type === 'WFH' ? '🏠' : '🌴';
+      const mid = document.createElement('div');
+      const t1 = document.createElement('div'); t1.className = 't1'; t1.textContent = (x.mine ? '' : x.name + ' · ') + offLabel(x).replace(/^\S+ /, '');
+      if (!x.mine) t1.style.color = ownColor(x.name);
+      const t2 = document.createElement('div'); t2.className = 't2'; t2.textContent = offWhen(x);
+      mid.append(t1, t2);
+      if (x.reason) { const t3 = document.createElement('div'); t3.className = 't3'; t3.textContent = '“' + x.reason + '”'; mid.append(t3); }
+      if (x.by && x.status !== 'Pending') { const t3 = document.createElement('div'); t3.className = 't3'; t3.textContent = x.status + ' by ' + x.by; mid.append(t3); }
+      const st = document.createElement('span'); st.className = 'st ' + x.status; st.textContent = x.status;
+      d.append(ic, mid, st);
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const act = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.addEventListener('click', async () => { b.disabled = true; try { const r = await fn(); Object.assign(data, r); drawOff(); } catch (e) { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); } toast('Could not do that', m); b.disabled = false; } }); acts.append(b); };
+      if (x.canDecide) { act('✓ Approve', 'ok', () => call('decideOff', token, x.id, true).then((r) => { toast('Approved ✓', x.name + ' · ' + offWhen(x)); return r; })); act('✕ Reject', 'no', () => call('decideOff', token, x.id, false)); }
+      if ((x.mine && x.status === 'Pending') || (admin && x.status !== 'Cancelled')) act('Cancel request', '', () => call('cancelOff', token, x.id));
+      if (acts.childNodes.length) d.append(acts);
+      wrap.append(d);
+    });
+    box.append(wrap);
+  }
+  function offOpen(type) {
+    offType = type;
+    $('offTitle').textContent = type === 'WFH' ? 'Work from home' : 'Request leave';
+    $('oKindWrap').hidden = type === 'WFH';
+    $('oKind').replaceChildren(...(data.offKinds || ['Annual', 'Sick', 'Emergency', 'Unpaid', 'Other']).map((k) => new Option(k, k)));
+    const t = todayIso(); $('oFrom').value = t; $('oTo').value = t; $('oReason').value = '';
+    $('oWho').textContent = (data.myLead ? data.myLead + ' and ' : '') + 'Ahmed will see it and answer.';
+    offDaysHint(); $('oMsg').textContent = ''; $('oMsg').className = '';
+    ['bellDrawer', 'calDrawer', 'meetDrawer', 'saveDrawer', 'scoreDrawer'].forEach((id) => { $(id).hidden = true; });
+    $('offDrawer').hidden = false;
+  }
+  function offDaysHint() { if ($('oTo').value < $('oFrom').value) $('oTo').value = $('oFrom').value; const n = offDays($('oFrom').value, $('oTo').value); $('oDays').textContent = n ? n + ' working day' + (n > 1 ? 's' : '') + ' (Fridays are not counted)' : 'Those days are all Fridays.'; }
+  $('oFrom').addEventListener('change', offDaysHint); $('oTo').addEventListener('change', offDaysHint);
+  $('offLeave').addEventListener('click', () => offOpen('Leave')); $('offWfh').addEventListener('click', () => offOpen('WFH'));
+  const offClose = () => { $('offDrawer').hidden = true; };
+  $('offX').addEventListener('click', offClose); $('offCancel').addEventListener('click', offClose);
+  $('offSend').addEventListener('click', async () => {
+    const b = $('offSend'); b.disabled = true; $('oMsg').className = ''; $('oMsg').textContent = 'Sending…';
+    try {
+      const r = await call('requestOff', token, {type: offType, kind: $('oKind').value, from: $('oFrom').value, to: $('oTo').value, reason: $('oReason').value});
+      Object.assign(data, r); offTab = 'mine'; offClose(); drawOff(); toast('Request sent ✓', (offType === 'WFH' ? 'Work from home' : $('oKind').value + ' leave') + ' · waiting for an answer');
+    } catch (e) {
+      const m = errText(e);
+      if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+      $('oMsg').className = 'bad-msg'; $('oMsg').textContent = m;
+    } finally { b.disabled = false; }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('offDrawer').hidden) offClose(); });
 
   /* ---------- score: press your name to see how you did this week ---------- */
   const scLevel = (v) => v == null ? ['⏳ Not enough finished tasks yet', '#888'] : v >= 90 ? ['🏆 Bonus zone', '#D4FF3A'] : v >= 75 ? ['🥈 Great work', '#4ADE80'] : v >= 60 ? ['👍 Good', '#FBBF24'] : ['💪 Keep pushing', '#F87171'];
@@ -1380,7 +1492,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('thSend').textContent = willDeliver() ? '📤 Deliver' : 'Send';
   }
   // One button: the task owner attaching files delivers the task; text alone is just a message
-  const willDeliver = () => !!thTask && thFiles.length > 0 && isMine(thTask) && !$('thKind').checked && !$('thAmend').checked;
+  const leadsDept = (t) => (data.me.role === 'creative_director' && t.Dept === 'Creative') || (data.me.role === 'art_director' && t.Dept === 'Art');
+  const canDeliver = (t) => isMine(t) || leadsDept(t) || data.me.role === 'admin';
+  const willDeliver = () => !!thTask && thFiles.length > 0 && canDeliver(thTask) && !$('thKind').checked && !$('thAmend').checked;
   async function uploadOne(t, u) {
     const f = u.f, seen = {Day: t.Day, Task: t.Task}, step = (p) => { u.pct = p; paintPicked(); };
     if (f.size > 200 * 1024 * 1024) throw new Error('over 200 MB: paste a Drive or WeTransfer link');
@@ -1471,9 +1585,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       return Object.values(m).sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
     }
     const m = {};
-    chAccs.forEach((a) => { m[chK(a.name)] = {name: a.name, AM: a.AM, last: 0}; });
+    chAccs.forEach((a) => { m[chK(a.name)] = {name: a.name, AM: a.AM, team: !!a.team, last: 0}; });
     chRows.forEach((r) => { const o = !r.Person && m[chK(r.Account)]; if (o) o.last = Math.max(o.last, r.at); });
-    return Object.values(m).map((o) => Object.assign(o, {key: chK(o.name)})).sort((a, b) => b.last - a.last || a.name.localeCompare(b.name));
+    return Object.values(m).map((o) => Object.assign(o, {key: chK(o.name)})).sort((a, b) => (b.team ? 1 : 0) - (a.team ? 1 : 0) || b.last - a.last || a.name.localeCompare(b.name));
   }
   function chUnread() {
     const seen = store.get(chSeenKey()) || {};
@@ -1504,7 +1618,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const u = titles[c.key] || {};
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ch' + (c.key === chOn ? ' on' : '');
       const l = document.createElement('span'); l.textContent = ppl ? '● ' + (u.fullName || u.name || c.name) : '# ' + c.key.replace(/ /g, '-');
-      const sm = document.createElement('small'); sm.textContent = ppl ? (u.title || '') : (c.AM && c.AM !== 'Other' ? 'AM: ' + c.AM : ''); l.append(sm); b.append(l);
+      const sm = document.createElement('small'); sm.textContent = ppl ? (u.title || '') : c.team ? '📌 Pinned · team only' : (c.AM && c.AM !== 'Other' ? 'AM: ' + c.AM : ''); l.append(sm); b.append(l);
+      if (c.team) { l.firstChild.textContent = '🔒 ' + c.key.replace(/ /g, '-'); b.style.borderBottom = '1px solid var(--line)'; b.style.marginBottom = '6px'; }
       const n = per[c.key]; if (n && c.key !== chOn) { const x = document.createElement('b'); x.textContent = n; b.append(x); }
       b.addEventListener('click', () => { chOn = c.key; $('chQ').value = ''; $('chan').classList.add('conv'); paintChannels(); if (!isPhone()) $('chText').focus(); });
       return b;
@@ -1517,7 +1632,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     const tag = ppl ? String(u.name || cur.name).toLowerCase().replace(/ /g, '-') : chOn.replace(/ /g, '-');
     $('chTitle').textContent = ppl ? (u.fullName || cur.name) : '# ' + tag;
     $('chSub').textContent = ppl ? '🔒 Direct message · only you and ' + (u.name || cur.name) + ' can see this' + (u.title ? ' · ' + u.title : '')
-      : cur.name + (cur.AM && cur.AM !== 'Other' ? ' · AM: ' + cur.AM : '') + ' · every brief, message and delivery on this account';
+      : cur.team ? '🔒 Internal · only the ' + cur.name + ' can see this channel' : cur.name + (cur.AM && cur.AM !== 'Other' ? ' · AM: ' + cur.AM : '') + ' · every brief, message and delivery on this account';
     $('chText').placeholder = ppl ? 'Message ' + (u.name || cur.name) : 'Message #' + tag;
     $('chAll').classList.toggle('go', !chOnlyDel); $('chDel').classList.toggle('go', chOnlyDel);
     const rows = chRows.filter((r) => chOf(r).includes(chOn) && (!chOnlyDel || r.kind === 'delivery'));
@@ -1613,10 +1728,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('thTitle').textContent = t.Account + ' · ' + t.Task;
     $('thSub').textContent = t.Day + ' · ' + t.Dept + ' · ' + t.Owner + (t.AM && t.AM !== 'Other' ? ' · AM: ' + t.AM : '') + ' · due ' + t.Deadline;
     const can = canFlag(t);
-    $('thKindWrap').hidden = !can; $('thKind').checked = can && !(t.brief && t.brief.briefAt);
+    $('thKindWrap').hidden = !can;
+    $('thKind').checked = can && !(t.brief && t.brief.briefAt) && !isMine(t);
     $('thAmendWrap').hidden = !can; $('thAmend').checked = false;
     $('thDeliver').hidden = true;
-    $('thText').placeholder = isMine(t) ? 'Write a message, or attach your files to deliver the task' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
+    $('thText').placeholder = isMine(t) ? 'Write a message, or attach your files to deliver the task' : leadsDept(t) ? 'Write the brief (tick Send as the brief), or untick it and attach files to deliver for the team' : 'Write the brief or a message… (Enter to send, Shift+Enter for a new line)';
     $('thText').value = ''; $('thMsgs').replaceChildren();
     const saved = thCache[t.key];
     if (saved) paintThread(saved); else say('thMsg', 'Loading…', true);   // the last copy shows at once
@@ -2032,6 +2148,24 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (mf.length) { mf.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = mf.concat(news).slice(0, 40); }
     }
     store.set(mk, msnap);
+    const ok2 = 'om_osnap_' + me.username, oold = store.get(ok2), osnap = {};
+    (data.off || []).forEach((x) => { osnap[x.id] = x.status; });
+    if (oold) {
+      const of = [];
+      (data.off || []).forEach((x) => {
+        const was = oold[x.id];
+        let ev = null;
+        if (was === undefined && !x.mine && x.status === 'Pending') ev = {title: (x.type === 'WFH' ? '🏠 Work-from-home request: ' : '🌴 Leave request: ') + x.name, sub: offWhen(x) + (x.reason ? ' · ' + x.reason : '')};
+        else if (was && was !== x.status && x.mine && (x.status === 'Approved' || x.status === 'Rejected')) ev = {title: (x.status === 'Approved' ? '✅ Approved: ' : '❌ Rejected: ') + offLabel(x).replace(/^\S+ /, ''), sub: offWhen(x) + (x.by ? ' · by ' + x.by : '')};
+        if (!ev) return;
+        const sk = 'off|' + x.id + '|' + x.status;
+        if (sent[sk]) return;
+        sent[sk] = Date.now();
+        of.push(Object.assign(ev, {kind: 'off', at: Date.now(), unread: true, tag: 'off-' + x.id, go: {off: x.id}}));
+      });
+      if (of.length) { of.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = of.concat(news).slice(0, 40); }
+    }
+    store.set(ok2, osnap);
     Object.keys(sent).forEach((s) => { if (Date.now() - sent[s] > 14 * 864e5) delete sent[s]; });
     store.set('om_sent_' + me.username, sent);
     store.set(k, snap);
@@ -2070,6 +2204,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function goTo(go) {
     if (!go || !data) return;
     if (go.bell) { $('bellBtn').click(); return; }
+    if (go.off) { closeAll(); const x = (data.off || []).find((o) => o.id === go.off); if (x) { offTab = x.mine ? 'mine' : 'team'; drawOff(); } const el = document.getElementById('off-' + go.off) || $('offSec'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
     if (go.meet) { closeAll(); const el = document.getElementById('meet-' + go.meet); if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.style.borderColor = 'var(--lime)'; } else toast('That meeting is not there any more', ''); return; }
     if (go.dm) {
       chMode = 'ppl'; try { localStorage.setItem('om_chmode', 'ppl'); } catch (e) {}
