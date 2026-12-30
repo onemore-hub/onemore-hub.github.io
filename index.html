@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798636038';
+window.OM_BUILD = '1798637328';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -195,6 +195,19 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .sc-quick button:hover { border-color: var(--lime); transform: translateY(-1px); }
   .sc-quick button.wide { grid-column: 1 / -1; }
   .sc-quick button b { background: var(--lime); color: var(--ink); border-radius: 999px; font-size: 10px; padding: 1px 7px; margin-left: 6px; }
+  .attbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: #141414; border: 1px solid var(--line); border-left: 5px solid var(--lime); border-radius: 14px; padding: 12px 16px; margin: 14px 0 0; }
+  .attbar .ai { font-size: 26px; }
+  .attbar .at { flex: 1; min-width: 180px; }
+  .attbar .at b { display: block; font-size: 15px; font-weight: 900; }
+  .attbar .at small { display: block; font-size: 12px; color: var(--mute); margin-top: 2px; }
+  .attbar .btn { white-space: nowrap; }
+  .attbar.done { border-left-color: #4ADE80; }
+  .attbar.warn { border-left-color: #FBBF24; }
+  .pl { display: inline-block; font-size: 11px; font-weight: 900; border-radius: 999px; padding: 3px 9px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
+  .pl.Office { background: #0f2e1b; color: #4ADE80; } .pl.WFH { background: #0c2433; color: #60A5FA; } .pl.Outside { background: #3a1212; color: #F87171; }
+  .pl.none, .pl.No { background: #3a2f0b; color: #FBBF24; } .pl.miss { background: #222; color: #888; } .pl.leave { background: #2a1638; color: #E879F9; }
+  .attcfg { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mute); }
+  .attcfg input { background: #0f0f0f; color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; color-scheme: dark; width: 96px; }
   .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .mppl label { display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: #ddd !important; cursor: pointer; }
@@ -609,6 +622,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   </div>
 
   <div class="banner" id="briefBanner" hidden></div>
+  <div class="attbar" id="attBar" hidden></div>
   <div class="tiles" id="tiles">
     <button type="button" class="tile hi click" data-f=""><span class="k">Tasks</span><span class="v" id="tTasks">—</span></button>
     <button type="button" class="tile amend click" data-f="amend"><span class="k">✏️ Amends</span><span class="v" id="tAm">—</span></button>
@@ -642,6 +656,15 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="offLeave" type="button">🌴 Request leave</button> <button class="btn" id="offWfh" type="button">🏠 Work from home</button></div>
     <div class="offtabs" id="offTabs"></div>
     <div id="offList"></div>
+  </section>
+
+  <section id="attSec" hidden>
+    <h2><i>🕘</i>Attendance</h2>
+    <p class="sub" id="attSub">Who checked in today, where from, and the totals for this month.</p>
+    <div class="row-actions" style="margin:0 0 8px;flex-wrap:wrap;gap:8px;display:flex;align-items:center"><button class="btn" id="attSetOffice" type="button">📍 Set office location here</button>
+      <label class="attcfg">Start time <input id="attStart" type="time"></label><label class="attcfg">Radius <input id="attRadius" type="number" min="30" max="1000" step="10"> m</label><button class="btn" id="attSaveCfg" type="button">Save</button><span id="attMsg"></span></div>
+    <div class="offtabs" id="attTabs"></div>
+    <div id="attList"></div>
   </section>
 
   <section id="teamSec">
@@ -951,7 +974,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('amWrap').hidden = me.role !== 'admin';
     $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
-    drawMeetings(); drawOff();
+    drawMeetings(); drawOff(); drawAtt();
     const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
     const keepP = $('person').value;
     $('person').replaceChildren(new Option('Everyone', ''), ...[...names].sort().map((n) => new Option(n, n)));
@@ -1123,6 +1146,100 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       $('calAdd').hidden = !(data.calAccounts && data.calAccounts.length);
     }
   }
+
+  /* ---------- attendance: check in / check out with the phone's location ---------- */
+  let attTab = 'today', attBusy = false;
+  const placeLabel = (x, dist) => {
+    const p = x || '';
+    if (p === 'Office') return ['Office', 'Office ✓' + (dist != null ? ' · ' + dist + ' m' : '')];
+    if (p === 'WFH') return ['WFH', '🏠 Work from home'];
+    if (p === 'Outside') return ['Outside', '⚠ Outside' + (dist != null ? ' · ' + (dist >= 1000 ? (dist / 1000).toFixed(1) + ' km' : dist + ' m') : '')];
+    if (p === 'No location') return ['No', '⚠ No location'];
+    if (p === 'Office not set') return ['none', 'Office not set yet'];
+    return ['miss', '—'];
+  };
+  const pill2 = (cls, txt) => { const s = document.createElement('span'); s.className = 'pl ' + cls; s.textContent = txt; return s; };
+  function getPos() {
+    return new Promise((res) => {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition((p) => res({lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}), () => res(null), {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
+    });
+  }
+  async function attGo(kind) {
+    if (attBusy) return; attBusy = true; drawAtt('📍 Getting your location…');
+    try {
+      const pos = await getPos();
+      const r = await call(kind === 'in' ? 'checkIn' : 'checkOut', token, pos);
+      data.att = r; const m = r.me || {};
+      const [, lab] = placeLabel(kind === 'in' ? m.inPlace : m.outPlace, kind === 'in' ? m.inDist : m.outDist);
+      toast(kind === 'in' ? '🕘 Checked in ' + m.inAt : '🏁 Checked out ' + m.outAt, lab + (kind === 'out' && m.hours ? ' · ' + m.hours + ' h today' : '') + (!pos ? ' · turn on location next time' : ''));
+      if (kind === 'in' && typeof playFor === 'function') try { playFor('done', {}); } catch (e) {}
+    } catch (e) { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; attBusy = false; return showLogin('Please sign in again.'); } toast('Could not do that', m); }
+    attBusy = false; drawAtt();
+  }
+  function drawAtt(busyText) {
+    const A = data.att, bar = $('attBar');
+    if (!A) { bar.hidden = true; $('attSec').hidden = true; return; }
+    bar.hidden = false; bar.replaceChildren(); bar.className = 'attbar';
+    const ic = document.createElement('div'); ic.className = 'ai'; const tx = document.createElement('div'); tx.className = 'at'; const b = document.createElement('b'), sm = document.createElement('small'); tx.append(b, sm);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn lime';
+    const m = A.me;
+    if (busyText) { ic.textContent = '📍'; b.textContent = busyText; sm.textContent = 'Allow location if your phone asks.'; btn.hidden = true; }
+    else if (!m) {
+      ic.textContent = '🕘'; b.textContent = 'You haven\'t checked in today'; sm.textContent = A.wfhToday ? '🏠 Today is an approved work-from-home day.' : 'Check in from the office (within ' + A.office.radius + ' m). Work starts ' + A.office.start + '.';
+      btn.textContent = '🕘 Check in'; btn.addEventListener('click', () => attGo('in'));
+    } else if (!m.outAt) {
+      const [cls, lab] = placeLabel(m.inPlace, m.inDist);
+      ic.textContent = '✅'; b.textContent = 'Checked in at ' + m.inAt + (m.late ? ' · ' + m.late + ' min late' : ''); sm.replaceChildren(pill2(cls, lab));
+      if (m.inPlace === 'Outside' || m.inPlace === 'No location') { bar.classList.add('warn'); sm.append(document.createTextNode(' Ahmed will see this.')); }
+      const nt = document.createElement('span'); nt.className = 'dim'; nt.textContent = ' · Check out when you leave (it closes by itself after midnight, marked as no check-out).'; sm.append(nt);
+      btn.textContent = '🏁 Check out'; btn.className = 'btn'; btn.addEventListener('click', () => attGo('out'));
+    } else {
+      bar.classList.add('done'); ic.textContent = '🏁'; b.textContent = 'Done for today · ' + m.inAt + ' → ' + m.outAt + ' · ' + m.hours + ' h'; sm.textContent = 'See you tomorrow 👋'; btn.hidden = true;
+    }
+    bar.append(ic, tx, btn);
+    // admin: the day and the month
+    const admin = data.me.role === 'admin';
+    $('attSec').hidden = !admin; if (!admin) return;
+    if (document.activeElement !== $('attStart')) $('attStart').value = A.office.start;
+    if (document.activeElement !== $('attRadius')) $('attRadius').value = A.office.radius;
+    $('attSetOffice').textContent = A.office.set ? '📍 Move office to where I am' : '📍 Set office location here';
+    $('attSub').textContent = A.office.set ? 'Who checked in today, where from, and the totals for this month. Office radius ' + A.office.radius + ' m.' : '⚠ Stand in the office and press “Set office location here” first, so the app knows where the office is.';
+    const day = A.day || [], ins = day.filter((x) => x.inAt).length, flags = day.filter((x) => x.inPlace === 'Outside' || x.inPlace === 'No location' || x.late > 0).length;
+    const tabs = [['today', 'Today · ' + ins + '/' + day.length + (flags ? ' · ' + flags + ' ⚠' : '')], ['month', '📊 This month']];
+    $('attTabs').replaceChildren(...tabs.map(([k, l]) => { const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'tb' + (attTab === k ? ' go' : ''); b2.textContent = l; b2.addEventListener('click', () => { attTab = k; drawAtt(); }); return b2; }));
+    const box = $('attList'); box.replaceChildren();
+    const card = document.createElement('div'); card.className = 'card'; const tb = document.createElement('table'); const body = document.createElement('tbody');
+    if (attTab === 'today') {
+      tb.innerHTML = '<thead><tr><th>Person</th><th>In</th><th>Where</th><th>Late</th><th>Out</th><th>Hours</th></tr></thead>';
+      day.forEach((x) => {
+        const tr = body.insertRow(); ownerChips(cell(tr, x.name), x.name);
+        cell(tr, x.inAt || '—', x.inAt ? '' : 'dim');
+        const w = tr.insertCell();
+        if (x.inAt) { const [c, l] = placeLabel(x.inPlace, x.inDist); w.append(pill2(c, l)); if (x.inAcc > 150) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' ±' + x.inAcc + ' m'; w.append(q); } }
+        else if (x.off) w.append(pill2(x.off === 'WFH' ? 'WFH' : 'leave', x.off === 'WFH' ? '🏠 WFH (not in yet)' : '🌴 ' + x.off));
+        else w.append(pill2('miss', 'Not in yet'));
+        cell(tr, x.late ? x.late + ' min' : '—', x.late ? '' : 'dim'); if (x.late) tr.cells[3].style.color = '#FBBF24';
+        cell(tr, x.outAt || '—', x.outAt ? '' : 'dim'); cell(tr, x.hours ? x.hours + ' h' : '—', x.hours ? '' : 'dim');
+      });
+    } else {
+      tb.innerHTML = '<thead><tr><th>Person</th><th>Days in</th><th>Office</th><th>WFH</th><th>Outside</th><th>No location</th><th>Late</th><th>Late min</th><th>Hours</th><th>No check-out</th></tr></thead>';
+      (A.month || []).forEach((t) => { const tr = body.insertRow(); ownerChips(cell(tr, t.name), t.name); [t.days, t.office, t.wfh, t.outside, t.noLoc, t.late, t.lateMin, t.hours, t.noOut].forEach((v, i) => { const c = cell(tr, v || '—', v ? '' : 'dim'); if (v && [3, 4, 5, 6, 8].includes(i)) c.style.color = i === 3 ? '#F87171' : '#FBBF24'; }); });
+    }
+    tb.append(body); card.append(tb); box.append(card);
+  }
+  $('attSetOffice').addEventListener('click', async () => {
+    const b = $('attSetOffice'); b.disabled = true; $('attMsg').textContent = '📍 Getting your location…';
+    const pos = await getPos();
+    if (!pos) { $('attMsg').textContent = '⚠ Allow location for this site, then try again.'; b.disabled = false; return; }
+    if (pos.acc > 80) { $('attMsg').textContent = '⚠ Your location is only accurate to ' + Math.round(pos.acc) + ' m. Use your phone near a window and try again.'; b.disabled = false; return; }
+    try { data.att = await call('setOffice', token, {lat: pos.lat, lng: pos.lng}); $('attMsg').textContent = '✓ Office saved (accurate to ' + Math.round(pos.acc) + ' m)'; drawAtt(); }
+    catch (e) { $('attMsg').textContent = errText(e); } finally { b.disabled = false; }
+  });
+  $('attSaveCfg').addEventListener('click', async () => {
+    try { data.att = await call('setOffice', token, {start: $('attStart').value, radius: $('attRadius').value}); $('attMsg').textContent = '✓ Saved'; drawAtt(); }
+    catch (e) { $('attMsg').textContent = errText(e); }
+  });
 
   /* ---------- time off: leave and work from home ---------- */
   let offType = 'Leave', offTab = 'mine';
@@ -2223,6 +2340,24 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (of.length) { of.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = of.concat(news).slice(0, 40); }
     }
     store.set(ok2, osnap);
+    if (me.role === 'admin' && data.att && data.att.day) {
+      const ak = 'om_asnap_' + me.username + '_' + data.att.today, aold = store.get(ak), asnap = {};
+      data.att.day.forEach((x) => { if (x.inAt) asnap[x.name] = x.inPlace + '|' + x.late; });
+      if (aold) {
+        const af = [];
+        data.att.day.forEach((x) => {
+          if (!x.inAt || aold[x.name]) return;
+          const bad = x.inPlace === 'Outside' || x.inPlace === 'No location';
+          if (!bad && !x.late) return;
+          const [, lab] = placeLabel(x.inPlace, x.inDist);
+          const sk = 'att|' + data.att.today + '|' + x.name;
+          if (sent[sk]) return; sent[sk] = Date.now();
+          af.push({kind: 'att', title: (bad ? '📍 ' + x.name + ' checked in outside the office' : '⏰ ' + x.name + ' checked in late'), sub: x.inAt + ' · ' + lab + (x.late ? ' · ' + x.late + ' min late' : ''), at: Date.now(), unread: true, tag: 'att-' + x.name, go: {att: 1}});
+        });
+        if (af.length) { af.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = af.concat(news).slice(0, 40); }
+      }
+      store.set(ak, asnap);
+    }
     Object.keys(sent).forEach((s) => { if (Date.now() - sent[s] > 14 * 864e5) delete sent[s]; });
     store.set('om_sent_' + me.username, sent);
     store.set(k, snap);
@@ -2261,6 +2396,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function goTo(go) {
     if (!go || !data) return;
     if (go.bell) { $('bellBtn').click(); return; }
+    if (go.att) { closeAll(); attTab = 'today'; drawAtt(); $('attSec').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
     if (go.off) { closeAll(); const x = (data.off || []).find((o) => o.id === go.off); if (x) { offTab = x.mine ? 'mine' : 'team'; drawOff(); } const el = document.getElementById('off-' + go.off) || $('offSec'); el.scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
     if (go.meet) { closeAll(); const el = document.getElementById('meet-' + go.meet); if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.style.borderColor = 'var(--lime)'; } else toast('That meeting is not there any more', ''); return; }
     if (go.dm) {
