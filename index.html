@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798631439';
+window.OM_BUILD = '1798632234';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -149,6 +149,27 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .calf textarea { resize: vertical; min-height: 60px; }
   .own { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; border: 1px solid; border-radius: 999px; padding: 3px 10px 3px 8px; margin: 2px 4px 2px 0; white-space: nowrap; }
   .own::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .who .nm, .who #whoRole { cursor: pointer; }
+  .who .nm:hover #whoName { color: var(--lime); }
+  #scoreDrawer { width: min(420px, calc(100vw - 32px)); z-index: 58; }
+  .sc-ring { --p: 0; width: 150px; height: 150px; border-radius: 50%; margin: 10px auto 6px; display: grid; place-items: center; background: conic-gradient(var(--c, var(--lime)) calc(var(--p) * 1%), #222 0); animation: scIn .8s ease-out; }
+  .sc-ring div { width: 118px; height: 118px; border-radius: 50%; background: #121212; display: grid; place-items: center; text-align: center; }
+  .sc-ring b { font-size: 40px; font-weight: 900; line-height: 1; }
+  .sc-ring small { display: block; font-size: 11px; color: var(--mute); letter-spacing: .1em; text-transform: uppercase; }
+  @keyframes scIn { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+  .sc-lvl { text-align: center; font-weight: 900; font-size: 15px; margin: 4px 0 12px; }
+  .sc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .sc-grid div { background: #1a1a1a; border: 1px solid var(--line); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .sc-grid b { display: block; font-size: 22px; font-weight: 900; }
+  .sc-grid small { font-size: 11px; color: var(--mute); }
+  .sc-how { font-size: 12px; color: var(--mute); line-height: 1.6; margin: 12px 0 0; }
+  .sc-board { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+  .sc-board h5 { margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--lime); }
+  .sc-row { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #1e1e1e; font-size: 13px; cursor: pointer; }
+  .sc-row:hover { color: var(--lime); }
+  .sc-row .bar { grid-column: 2 / 4; height: 5px; border-radius: 9px; background: #222; overflow: hidden; }
+  .sc-row .bar i { display: block; height: 100%; border-radius: 9px; }
+  .sc-row em { font-style: normal; font-weight: 900; }
   .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mppl { display: flex; flex-wrap: wrap; gap: 6px; }
   .mppl label { display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: #ddd !important; cursor: pointer; }
@@ -646,6 +667,11 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <div class="row-actions"><span id="mMsg"></span><button class="btn" id="meetCancel" type="button">Cancel</button><button class="btn lime" id="meetSave" type="button">Save</button></div>
   </div>
 </div>
+<div class="drawer" id="scoreDrawer" hidden>
+  <div class="dhd"><h4 id="scTitle">My score</h4><button class="dx" id="scX" type="button" aria-label="Close" title="Close">✕</button></div>
+  <div id="scBody"></div>
+</div>
+<button id="scoreOpen" type="button" hidden></button>
 <div class="drawer" id="saveDrawer" hidden>
   <h4>Save the app</h4>
   <p><b>On a computer:</b> press <b>Ctrl + D</b> (Mac: <b>⌘ + D</b>) and save it to the bookmarks bar.</p>
@@ -1041,6 +1067,57 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       $('calAdd').hidden = !(data.calAccounts && data.calAccounts.length);
     }
   }
+
+  /* ---------- score: press your name to see how you did this week ---------- */
+  const scLevel = (v) => v == null ? ['⏳ Not enough finished tasks yet', '#888'] : v >= 90 ? ['🏆 Bonus zone', '#D4FF3A'] : v >= 75 ? ['🥈 Great work', '#4ADE80'] : v >= 60 ? ['👍 Good', '#FBBF24'] : ['💪 Keep pushing', '#F87171'];
+  function scoreView(sc, title) {
+    const b = $('scBody'); b.replaceChildren();
+    $('scTitle').textContent = title;
+    if (!sc) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No tasks for you in this week\'s traffic yet.'; b.append(e); return; }
+    const [lvl, col] = scLevel(sc.score);
+    const ring = document.createElement('div'); ring.className = 'sc-ring'; ring.style.setProperty('--p', sc.score == null ? 0 : sc.score); ring.style.setProperty('--c', col);
+    const inner = document.createElement('div'); const big = document.createElement('b'); big.textContent = sc.score == null ? '—' : sc.score; big.style.color = col;
+    const sm = document.createElement('small'); sm.textContent = 'This week'; const w = document.createElement('div'); w.append(big, sm); inner.append(w); ring.append(inner); b.append(ring);
+    const lv = document.createElement('div'); lv.className = 'sc-lvl'; lv.textContent = lvl; lv.style.color = col; b.append(lv);
+    const g = document.createElement('div'); g.className = 'sc-grid';
+    [['Tasks', sc.tasks, '#fff'], ['⚡ Early', sc.early, '#4ADE80'], ['✅ On time', sc.onTime, '#D4FF3A'], ['🐢 Late', sc.late, '#FBBF24'], ['⏰ Overdue', sc.overdue, '#F87171'], ['✏️ Amends', sc.amends, '#C084FC']].forEach(([l, v, c]) => {
+      const d = document.createElement('div'); const x = document.createElement('b'); x.textContent = v; x.style.color = c; const y = document.createElement('small'); y.textContent = l; d.append(x, y); g.append(d);
+    });
+    b.append(g);
+    if (sc.open) { const o = document.createElement('p'); o.className = 'sc-how'; o.style.color = '#ddd'; o.textContent = sc.open + ' task' + (sc.open > 1 ? 's are' : ' is') + ' still open and not due yet: finish ' + (sc.open > 1 ? 'them' : 'it') + ' before the deadline for extra points.'; b.append(o); }
+    const how = document.createElement('p'); how.className = 'sc-how';
+    how.textContent = 'How it works: each task in this week\'s traffic counts once. Finished before the deadline +12, on the deadline +10, after it +5. Still open after the deadline −5, each amend −1. The score is out of 100. 90+ is the bonus zone 🏆';
+    b.append(how);
+  }
+  function openScore(sc, title, board) {
+    scoreView(sc, title);
+    const list = board ? (data.scores || []).slice() : [];
+    if (list.length) {
+      list.sort((a, c) => (c.score == null ? -1 : c.score) - (a.score == null ? -1 : a.score) || c.points - a.points);
+      const bd = document.createElement('div'); bd.className = 'sc-board'; const h = document.createElement('h5'); h.textContent = '🏁 Leaderboard · this week'; bd.append(h);
+      list.forEach((p, i) => {
+        const [, col] = scLevel(p.score);
+        const r = document.createElement('div'); r.className = 'sc-row'; r.title = 'Open ' + p.name + "'s score";
+        const n = document.createElement('span'); n.textContent = i < 3 && p.score != null ? ['🥇', '🥈', '🥉'][i] : (i + 1) + '.';
+        const nm = document.createElement('span'); nm.textContent = p.name; nm.style.color = ownColor(p.name);
+        const v = document.createElement('em'); v.textContent = p.score == null ? '—' : p.score; v.style.color = col;
+        const bar = document.createElement('div'); bar.className = 'bar'; const fill = document.createElement('i'); fill.style.width = (p.score || 0) + '%'; fill.style.background = col; bar.append(fill);
+        r.append(n, nm, v, document.createElement('span'), bar);
+        r.addEventListener('click', () => { openScore(p, p.name + "'s score", false); const back = document.createElement('button'); back.type = 'button'; back.className = 'btn'; back.textContent = '← Leaderboard'; back.style.marginTop = '12px'; back.addEventListener('click', () => openScore(data.myScore, 'Scores', true)); $('scBody').append(back); });
+        bd.append(r);
+      });
+      $('scBody').append(bd);
+    }
+    ['bellDrawer', 'calDrawer', 'meetDrawer', 'saveDrawer'].forEach((id) => { $(id).hidden = true; });
+    $('scoreDrawer').hidden = false;
+  }
+  const scoreMine = () => { const admin = data.me.role === 'admin'; openScore(admin ? data.myScore : data.myScore, admin ? 'Scores' : 'My score', admin); if (admin && !data.myScore) { const first = $('scBody').firstChild; if (first && first.className === 'empty') first.remove(); } };
+  document.querySelector('.who .nm').addEventListener('click', scoreMine);
+  $('whoRole').addEventListener('click', scoreMine);
+  document.querySelector('.who .nm').title = 'See your score'; $('whoRole').title = 'See your score';
+  $('scoreOpen').addEventListener('click', scoreMine);
+  $('scX').addEventListener('click', () => { $('scoreDrawer').hidden = true; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('scoreDrawer').hidden) $('scoreDrawer').hidden = true; });
 
   /* ---------- meetings: admins add them; the people mentioned see them ---------- */
   let meetId = '';
@@ -2046,7 +2123,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     else if (k === 'more') {
       const d = document.createElement('div'); d.className = 'drawer'; d.id = 'moreSheet';
       d.innerHTML = '<h4>' + (data.me.fullName || data.me.name) + '</h4><p style="color:var(--mute);margin-top:0">' + ($('whoRole').textContent || '') + '</p>';
-      [['🔊 Sounds on / off', 'muteBtn'], ['☆ Save app to your phone', 'saveBtn'], ['↻ Refresh', 'refresh'], ['⎋ Sign out', 'logout']].forEach(([l, id]) => {
+      [['🏆 My score', 'scoreOpen'], ['🔊 Sounds on / off', 'muteBtn'], ['☆ Save app to your phone', 'saveBtn'], ['↻ Refresh', 'refresh'], ['⎋ Sign out', 'logout']].forEach(([l, id]) => {
         const x = document.createElement('button'); x.type = 'button'; x.className = 'btn'; x.textContent = l; x.style.cssText = 'display:block;width:100%;margin:8px 0;text-align:left;padding:14px 16px;font-size:15px';
         x.addEventListener('click', () => { d.remove(); tabOn('home'); $(id).click(); }); d.append(x);
       });
