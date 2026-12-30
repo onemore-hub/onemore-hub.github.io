@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798630665';
+window.OM_BUILD = '1798631439';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -145,6 +145,32 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   .calf select, .calf input[type=date] { background: #0f0f0f; color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; color-scheme: dark; letter-spacing: 0; text-transform: none; }
   .calf select:focus, .calf input:focus { outline: none; border-color: var(--lime); }
   .calf .hint { color: var(--mute); font-size: 12px; margin: 0; }
+  .calf input[type=text], .calf input[type=time], .calf textarea { background: #0f0f0f; color: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: inherit; font-size: 14px; color-scheme: dark; letter-spacing: 0; text-transform: none; }
+  .calf textarea { resize: vertical; min-height: 60px; }
+  .own { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; border: 1px solid; border-radius: 999px; padding: 3px 10px 3px 8px; margin: 2px 4px 2px 0; white-space: nowrap; }
+  .own::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .mrow2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mppl { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mppl label { display: inline-flex !important; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 6px 10px; font-size: 13px !important; letter-spacing: 0 !important; text-transform: none !important; color: #ddd !important; cursor: pointer; }
+  .mppl label:has(input:checked) { border-color: var(--lime); color: var(--lime) !important; background: rgba(212,255,58,.08); }
+  .mppl input { accent-color: var(--lime); margin: 0; }
+  .meets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .meet { background: #141414; border: 1px solid var(--line); border-left: 5px solid var(--lime); border-radius: 14px; padding: 14px; display: grid; gap: 6px; transition: transform .15s, border-color .15s; }
+  .meet:hover { transform: translateY(-2px); border-color: var(--lime); }
+  .meet.today { background: #1a1f0c; }
+  .meet.past { opacity: .55; border-left-color: #555; }
+  .meet .when { font-size: 12px; font-weight: 800; color: var(--lime); letter-spacing: .04em; text-transform: uppercase; }
+  .meet .cl { font-size: 17px; font-weight: 900; }
+  .meet .wh { font-size: 13px; color: #ddd; }
+  .meet .loc { font-size: 13px; color: #bbb; word-break: break-word; }
+  .meet .loc a { color: var(--lime); }
+  .meet .ppl { display: flex; flex-wrap: wrap; gap: 4px; }
+  .meet .ppl span { font-size: 11px; font-weight: 700; background: #222; border-radius: 999px; padding: 3px 8px; }
+  .meet .nt { font-size: 12px; color: var(--mute); white-space: pre-wrap; }
+  .meet .ma { display: flex; gap: 6px; justify-content: flex-end; }
+  .meet .ma button { background: #1b1b1b; color: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+  .meet .ma button:hover { border-color: var(--lime); }
+  .meet .ma button.sure { border-color: #ff6b6b; color: #ff6b6b; }
   .calf .row-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; flex-wrap: wrap; }
   .calf #cMsg { margin-right: auto; font-size: 12px; }
   #calDrawer { width: min(400px, calc(100vw - 32px)); z-index: 58; }
@@ -554,6 +580,13 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <tbody id="taskRows"></tbody>
   </table></div>
 
+  <section id="meetSec" hidden>
+    <h2><i>✳</i>Meetings</h2>
+    <p class="sub" id="meetSub">Your coming meetings. Only the people mentioned in a meeting can see it.</p>
+    <div class="row-actions" style="margin:0 0 8px"><button class="btn lime" id="meetAdd" type="button" hidden>＋ Add meeting</button></div>
+    <div class="meets" id="meetList"></div>
+  </section>
+
   <section id="teamSec">
     <h2><i>✳</i>The team</h2>
     <p class="sub">Everyone's load for the days you picked. Press a card to see only that person's tasks.</p>
@@ -597,6 +630,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     <label class="chk"><input id="cAppr" type="checkbox"> Approved by the client ✔</label>
     <p class="hint">Start by, send-to-client date, where it is and with who are worked out by themselves.</p>
     <div class="row-actions"><span id="cMsg"></span><button class="btn" id="calCancel" type="button">Cancel</button><button class="btn lime" id="calSave" type="button">Save</button></div>
+  </div>
+</div>
+<div class="drawer" id="meetDrawer" hidden>
+  <div class="dhd"><h4 id="meetTitle">New meeting</h4><button class="dx" id="meetX" type="button" aria-label="Close" title="Close">✕</button></div>
+  <div class="calf">
+    <label>Client<input id="mClient" type="text" list="mClients" autocomplete="off" placeholder="e.g. Klay"></label>
+    <datalist id="mClients"></datalist>
+    <label>What is it about<input id="mWhat" type="text" autocomplete="off" placeholder="e.g. Ramadan campaign kick-off"></label>
+    <div class="mrow2"><label>Date<input id="mDate" type="date"></label><label>Time<input id="mTime" type="time"></label></div>
+    <label>Location<input id="mLoc" type="text" autocomplete="off" placeholder="Office, client's place, or a meeting link"></label>
+    <label>Who should attend<div class="mppl" id="mPpl"></div></label>
+    <label>Notes<textarea id="mNotes" rows="2" placeholder="Optional"></textarea></label>
+    <p class="hint">Only the people you pick (and the admins) will see this meeting. They get a notification.</p>
+    <div class="row-actions"><span id="mMsg"></span><button class="btn" id="meetCancel" type="button">Cancel</button><button class="btn lime" id="meetSave" type="button">Save</button></div>
   </div>
 </div>
 <div class="drawer" id="saveDrawer" hidden>
@@ -705,6 +752,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (/cancel/i.test(s)) return 'cancelled';
     return 'notstarted';
   };
+  /* every person keeps the same colour for everyone: the team list sorted by name, one colour each */
+  const OWN_COL = ['#FDE047', '#4ADE80', '#60A5FA', '#F87171', '#C084FC', '#FB923C', '#2DD4BF', '#F472B6', '#A3E635', '#38BDF8', '#FBBF24', '#E879F9', '#34D399', '#818CF8', '#FCA5A5', '#5EEAD4', '#FDBA74', '#93C5FD', '#D9F99D', '#F0ABFC'];
+  function ownColor(n) {
+    const list = ((data && data.team) || []).map((u) => u.name.toLowerCase()).sort();
+    let i = list.indexOf(String(n).trim().toLowerCase());
+    if (i < 0) { i = 0; for (const ch of String(n).toLowerCase()) i = (i * 31 + ch.charCodeAt(0)) % 997; }
+    return OWN_COL[i % OWN_COL.length];
+  }
+  function ownerChips(td, text) {
+    td.replaceChildren();
+    const ns = String(text || '').split(/\s*[,&\/]+\s*/).filter(Boolean);
+    if (!ns.length) { td.textContent = '—'; return; }
+    ns.forEach((n) => { const c = ownColor(n), sp = document.createElement('span'); sp.className = 'own'; sp.textContent = n.trim(); sp.style.color = c; sp.style.background = c + '1f'; sp.style.borderColor = c + '66'; td.append(sp); });
+  }
   const owners = (t) => String(t.Owner || '').toLowerCase().split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean);
   const cell = (tr, text, cls) => { const td = tr.insertCell(); td.textContent = text == null ? '' : String(text); if (cls) td.className = cls; return td; };
   const pill = (td, text, g) => { const s = document.createElement('span'); s.className = 'pill g-' + g; s.textContent = text; td.append(s); };
@@ -816,6 +877,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('amWrap').hidden = me.role !== 'admin';
     $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
+    drawMeetings();
     const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
     const keepP = $('person').value;
     $('person').replaceChildren(new Option('Everyone', ''), ...[...names].sort().map((n) => new Option(n, n)));
@@ -891,7 +953,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       const tc = cell(tr, t.Task);
       if (fl.length) { const br = document.createElement('div'); fl.forEach((f) => { const s = document.createElement('span'); s.className = 'fl ' + f.k; s.textContent = f.label; br.append(s); }); tc.append(br); }
       briefChip(tc, t);
-      const oc = cell(tr, t.Owner); oc.title = owners(t).map((o) => titles[o] ? titles[o].fullName + (titles[o].title ? ' · ' + titles[o].title : '') : o).join('\n');
+      const oc = cell(tr, t.Owner); ownerChips(oc, t.Owner); oc.title = owners(t).map((o) => titles[o] ? titles[o].fullName + (titles[o].title ? ' · ' + titles[o].title : '') : o).join('\n');
       const dlc = cell(tr, t.Deadline, 'dim');
       if (isAdmin) deadlineEdit(dlc, t);
       const td = tr.insertCell();
@@ -958,7 +1020,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const am = t.AM || 'Other';
         if (am !== last) { last = am; const g = wb.insertRow(); g.className = 'grp'; const c = g.insertCell(); c.colSpan = 7; c.textContent = am + ' · ' + rows.filter((r) => (r.t.AM || 'Other') === am).length + ' tasks'; }
         const tr = wb.insertRow();
-        cell(tr, t.Account, 'acc'); cell(tr, t.Task); cell(tr, t.Dept, 'dim'); cell(tr, t.Owner); cell(tr, t.Day, 'dim'); cell(tr, n, 'dim');
+        cell(tr, t.Account, 'acc'); cell(tr, t.Task); cell(tr, t.Dept, 'dim'); ownerChips(cell(tr, t.Owner), t.Owner); cell(tr, t.Day, 'dim'); cell(tr, n, 'dim');
         pill(tr.insertCell(), t.Status, group(t.Status));
       });
     }
@@ -979,6 +1041,84 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       $('calAdd').hidden = !(data.calAccounts && data.calAccounts.length);
     }
   }
+
+  /* ---------- meetings: admins add them; the people mentioned see them ---------- */
+  let meetId = '';
+  const meetWhen = (m) => {
+    const d = new Date(m.date + 'T' + (m.time || '00:00'));
+    const today = todayIso(), tmr = new Intl.DateTimeFormat('en-CA', {timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(Date.now() + 864e5));
+    const day = m.date === today ? 'Today' : m.date === tmr ? 'Tomorrow' : d.toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+    return day + ' · ' + d.toLocaleTimeString('en-GB', {hour: 'numeric', minute: '2-digit', hour12: true});
+  };
+  function drawMeetings() {
+    const me = data.me, list = data.meetings || [], admin = me.role === 'admin';
+    $('meetSec').hidden = !admin && !list.length;
+    $('meetAdd').hidden = !admin;
+    $('meetSub').textContent = admin ? 'Add a meeting and mention who should attend. Only they (and the admins) can see it.' : 'Meetings you were mentioned in.';
+    const box = $('meetList'); box.replaceChildren();
+    if (!list.length) { const e = document.createElement('p'); e.className = 'empty'; e.textContent = 'No meetings coming up.'; box.append(e); return; }
+    const now = Date.now(), today = todayIso();
+    list.forEach((m) => {
+      const c = document.createElement('div'); c.className = 'meet' + (m.date === today ? ' today' : '') + (new Date(m.date + 'T' + m.time).getTime() + 36e5 < now ? ' past' : '');
+      c.id = 'meet-' + m.id;
+      const add = (cls, txt) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; c.append(d); return d; };
+      add('when', '📅 ' + meetWhen(m));
+      add('cl', m.client);
+      if (m.what) add('wh', m.what);
+      const loc = add('loc', '📍 ');
+      if (/^https?:\/\//i.test(m.location)) { const a = document.createElement('a'); a.href = m.location; a.target = '_blank'; a.rel = 'noopener'; a.textContent = m.location; loc.append(a); }
+      else loc.append(document.createTextNode(m.location));
+      const pp = document.createElement('div'); pp.className = 'ppl';
+      m.attendees.forEach((n) => { const sp = document.createElement('span'); sp.textContent = '@' + n; pp.append(sp); }); c.append(pp);
+      if (m.notes) add('nt', m.notes);
+      if (admin) {
+        const ma = document.createElement('div'); ma.className = 'ma';
+        const eb = document.createElement('button'); eb.type = 'button'; eb.textContent = 'Edit'; eb.addEventListener('click', () => meetOpen(m));
+        const db = document.createElement('button'); db.type = 'button'; db.textContent = 'Delete';
+        db.addEventListener('click', async () => {
+          if (!db.classList.contains('sure')) { db.classList.add('sure'); db.textContent = 'Sure? press again'; setTimeout(() => { db.classList.remove('sure'); db.textContent = 'Delete'; }, 4000); return; }
+          db.disabled = true;
+          try { const r = await call('deleteMeeting', token, m.id); data.meetings = r.meetings || []; drawMeetings(); toast('Meeting removed', m.client); }
+          catch (e) { const t = errText(e); if (/SESSION_EXPIRED/.test(t)) { token = null; return showLogin('Please sign in again.'); } toast('Could not remove it', t); db.disabled = false; }
+        });
+        ma.append(eb, db); c.append(ma);
+      }
+      box.append(c);
+    });
+  }
+  function meetOpen(m) {
+    meetId = m ? m.id : '';
+    $('meetTitle').textContent = m ? 'Edit meeting' : 'New meeting';
+    $('mClients').replaceChildren(...(data.accounts || []).map((a) => new Option(a, a)));
+    $('mClient').value = m ? m.client : ''; $('mWhat').value = m ? m.what : ''; $('mLoc').value = m ? m.location : '';
+    $('mDate').value = m ? m.date : todayIso(); $('mTime').value = m ? m.time : '';
+    $('mNotes').value = m ? m.notes : '';
+    const picked = new Set((m ? m.attendees : []).map((x) => x.toLowerCase()));
+    const ppl = $('mPpl'); ppl.replaceChildren();
+    (data.team || []).filter((u) => u.name !== data.me.name).slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((u) => {
+      const l = document.createElement('label'); const i = document.createElement('input'); i.type = 'checkbox'; i.value = u.name; i.checked = picked.has(u.name.toLowerCase());
+      l.append(i, document.createTextNode('@' + u.name)); l.title = u.fullName + (u.title ? ' · ' + u.title : ''); ppl.append(l);
+    });
+    $('mMsg').textContent = ''; $('mMsg').className = '';
+    $('bellDrawer').hidden = true; $('calDrawer').hidden = true;
+    $('meetDrawer').hidden = false; $('mClient').focus();
+  }
+  const meetClose = () => { $('meetDrawer').hidden = true; };
+  $('meetAdd').addEventListener('click', () => meetOpen(null));
+  $('meetX').addEventListener('click', meetClose); $('meetCancel').addEventListener('click', meetClose);
+  $('meetSave').addEventListener('click', async () => {
+    const b = $('meetSave'); b.disabled = true; $('mMsg').className = ''; $('mMsg').textContent = 'Saving…';
+    const att = [...$('mPpl').querySelectorAll('input:checked')].map((i) => i.value);
+    if (!att.includes(data.me.name)) att.push(data.me.name);   // the admin who adds it is in it too
+    try {
+      const r = await call('saveMeeting', token, {id: meetId, client: $('mClient').value, what: $('mWhat').value, location: $('mLoc').value, date: $('mDate').value, time: $('mTime').value, attendees: att, notes: $('mNotes').value});
+      data.meetings = r.meetings || []; meetClose(); drawMeetings(); toast('Meeting saved ✓', $('mClient').value + ' · ' + att.length + ' people');
+    } catch (e) {
+      const m = errText(e);
+      if (/SESSION_EXPIRED/.test(m)) { token = null; return showLogin('Please sign in again.'); }
+      $('mMsg').className = 'bad-msg'; $('mMsg').textContent = m;
+    } finally { b.disabled = false; }
+  });
 
   /* ---------- content calendars: admins and account managers edit them here ---------- */
   let calRow = 0;
@@ -1801,6 +1941,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (bf.length) { bf.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = bf.concat(news).slice(0, 40); }
     }
     store.set(bk, bsnap);
+    const mk = 'om_msnap_' + me.username, mold = store.get(mk), msnap = {};
+    (data.meetings || []).forEach((m) => { msnap[m.id] = m.date + ' ' + m.time + '|' + m.location; });
+    if (mold) {
+      const mf = [];
+      (data.meetings || []).forEach((m) => {
+        if (m.by === me.name || mold[m.id] === msnap[m.id]) return;
+        const sk = 'meet|' + m.id + '|' + msnap[m.id];
+        if (sent[sk]) return;
+        sent[sk] = Date.now();
+        mf.push({kind: 'meet', title: (mold[m.id] ? '📅 Meeting changed: ' : '📅 New meeting: ') + m.client, sub: meetWhen(m) + ' · ' + m.location, at: Date.now(), unread: true, tag: 'meet-' + m.id, go: {meet: m.id}});
+      });
+      if (mf.length) { mf.forEach((f) => { toast(f.title, f.sub, f.go); popUp(f); }); playFor('new', {n: 1}); news = mf.concat(news).slice(0, 40); }
+    }
+    store.set(mk, msnap);
     Object.keys(sent).forEach((s) => { if (Date.now() - sent[s] > 14 * 864e5) delete sent[s]; });
     store.set('om_sent_' + me.username, sent);
     store.set(k, snap);
@@ -1839,6 +1993,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   function goTo(go) {
     if (!go || !data) return;
     if (go.bell) { $('bellBtn').click(); return; }
+    if (go.meet) { closeAll(); const el = document.getElementById('meet-' + go.meet); if (el) { el.scrollIntoView({behavior: 'smooth', block: 'center'}); el.style.borderColor = 'var(--lime)'; } else toast('That meeting is not there any more', ''); return; }
     if (go.dm) {
       chMode = 'ppl'; try { localStorage.setItem('om_chmode', 'ppl'); } catch (e) {}
       $('chQ').value = ''; chOn = go.dm; $('thread').hidden = true; $('chan').classList.add('conv'); loadChannels(true);
@@ -1877,6 +2032,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   $('bellClose').addEventListener('click', () => { $('bellDrawer').hidden = true; paintBell(); });
   $('bellX').addEventListener('click', () => $('bellClose').click());
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('bellDrawer').hidden) $('bellClose').click(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('meetDrawer').hidden) $('meetDrawer').hidden = true; });
   /* ---------- phone tab bar ---------- */
   const isPhone = () => matchMedia('(max-width: 720px)').matches;
   function tabOn(k) { document.querySelectorAll('#tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === k)); }
