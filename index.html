@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798638037';
+window.OM_BUILD = '1798638714';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -974,7 +974,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     $('amWrap').hidden = me.role !== 'admin';
     $('weekSec').hidden = !['admin', 'am'].includes(me.role);   // accounts view: account managers and admins only
     $('calSec').hidden = !(me.role === 'admin' || me.role === 'am');
-    drawMeetings(); drawOff(); drawAtt();
+    drawMeetings(); drawOff(); drawAtt(); setTimeout(autoCheckIn, 600);
     const names = new Set(); data.tasks.forEach((t) => String(t.Owner || '').split(/[,&\/]+/).map((x) => x.trim()).filter(Boolean).forEach((n) => names.add(n)));
     const keepP = $('person').value;
     $('person').replaceChildren(new Option('Everyone', ''), ...[...names].sort().map((n) => new Option(n, n)));
@@ -1165,14 +1165,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       navigator.geolocation.getCurrentPosition((p) => res({lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}), () => res(null), {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
     });
   }
-  async function attGo(kind) {
-    if (attBusy) return; attBusy = true; drawAtt('📍 Getting your location…');
+  async function attGo(kind, auto) {
+    if (attBusy) return; attBusy = true; drawAtt(auto ? '📍 Checking you in…' : '📍 Getting your location…');
     try {
       const pos = await getPos();
       const r = await call(kind === 'in' ? 'checkIn' : 'checkOut', token, pos);
       data.att = r; const m = r.me || {};
       const [, lab] = placeLabel(kind === 'in' ? m.inPlace : m.outPlace, kind === 'in' ? m.inDist : m.outDist);
-      toast(kind === 'in' ? '🕘 Checked in ' + m.inAt : '🏁 Checked out ' + m.outAt, lab + (kind === 'out' && m.hours ? ' · ' + m.hours + ' h today' : '') + (!pos ? ' · turn on location next time' : ''));
+      toast(kind === 'in' ? (auto ? '🕘 Checked in by itself · ' : '🕘 Checked in ') + m.inAt : '🏁 Checked out ' + m.outAt, lab + (kind === 'out' && m.hours ? ' · ' + m.hours + ' h today' : '') + (!pos ? ' · turn on location next time' : ''));
       if (kind === 'in' && typeof playFor === 'function') try { playFor('done', {}); } catch (e) {}
     } catch (e) { const m = errText(e); if (/SESSION_EXPIRED/.test(m)) { token = null; attBusy = false; return showLogin('Please sign in again.'); } toast('Could not do that', m); }
     attBusy = false; drawAtt();
@@ -1206,6 +1206,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     call('checkOut', token, awayPos, {auto: true, away: Math.round(mins)})
       .then((r) => { data.att = r; drawAtt(); toast('🏁 Checked out by itself', 'You left the office at ' + (r.me && r.me.outAt) + ' · ' + (r.me && r.me.hours) + ' h today'); })
       .catch(() => {}).finally(() => { autoBusy = false; awaySince = 0; awayPos = null; });
+  }
+  /* the first time the app opens each day (signing in, or opening it already signed in), check in by itself.
+     Not on Fridays, not at night, and not on a day of approved leave. Tried once a day; the button stays for a retry. */
+  function autoCheckIn() {
+    const A = data && data.att; if (!A || A.me || attBusy) return;
+    const k = 'om_autoin_' + data.me.username, day = A.today;
+    let tried = ''; try { tried = localStorage.getItem(k) || ''; } catch (e) {}
+    if (tried === day) return;
+    const hm = new Intl.DateTimeFormat('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false}).format(new Date());
+    const wd = new Intl.DateTimeFormat('en-US', {timeZone: 'Africa/Cairo', weekday: 'short'}).format(new Date());
+    const onLeave = (data.off || []).some((x) => x.mine && x.status === 'Approved' && x.type !== 'WFH' && x.from <= day && x.to >= day);
+    if (wd === 'Fri' || hm < '06:00' || hm > '20:00' || onLeave) return;
+    try { localStorage.setItem(k, day); } catch (e) {}
+    attGo('in', true);
   }
   function drawAtt(busyText) {
     const A = data.att, bar = $('attBar');
