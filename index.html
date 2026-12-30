@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798628524';
+window.OM_BUILD = '1798628830';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -248,6 +248,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     #taskRows td { display: block; padding: 0 !important; border: 0 !important; min-width: 0; }
     #taskRows td:nth-child(1) { grid-column: 1; grid-row: 1; color: var(--mute); font-size: 11px; }
     #taskRows td:nth-child(2) { grid-column: 2; grid-row: 1; color: var(--mute); font-size: 11px; text-align: right; }
+    #taskRows td:nth-child(2) span.dept { display: inline-block; border-radius: 999px; padding: 3px 9px; font-size: 10px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
+    .dept.Creative { background: #A78BFA; color: #140b2e; } .dept.Art { background: #F472B6; color: #2b0717; } .dept.Studio { background: #38BDF8; color: #04202e; }
     #taskRows td:nth-child(3) { grid-column: 1 / -1; grid-row: 2; font-size: 16px; font-weight: 900; }
     #taskRows td:nth-child(4) { grid-column: 1 / -1; grid-row: 3; font-size: 14px; }
     #taskRows td:nth-child(5) { grid-column: 1; grid-row: 4; font-size: 12px; color: #ddd; }
@@ -324,9 +326,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     #taskRows td:nth-child(5) { color: #fff; font-weight: 700; }
     #taskRows td:nth-child(6) { color: #D6D6D6; font-weight: 600; }
     #taskRows td:nth-child(2) span.dept { display: inline-block; border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; }
-    .dept.Creative { background: rgba(167,139,250,.22); color: #D4C8FF; }
-    .dept.Art { background: rgba(244,114,182,.22); color: #FFC2E2; }
-    .dept.Studio { background: rgba(56,189,248,.16); color: #7DD3FC; }
+    .dept.Creative { background: #A78BFA; color: #140b2e; }
+    .dept.Art { background: #F472B6; color: #2b0717; }
+    .dept.Studio { background: #38BDF8; color: #04202e; }
     #taskRows .st, #taskRows .pill { font-size: 12px; padding: 7px 14px; letter-spacing: .02em; box-shadow: 0 0 0 1px rgba(255,255,255,.04) inset; transition: transform .15s ease, filter .15s ease; }
     #taskRows select.st { width: auto; min-width: 0; padding-right: 30px; field-sizing: content; }
     #taskRows td:nth-child(1) { white-space: nowrap; }
