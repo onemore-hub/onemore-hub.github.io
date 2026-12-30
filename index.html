@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798635318';
+window.OM_BUILD = '1798635796';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -1112,7 +1112,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   const offDays = (a, b) => { if (!a || !b || b < a) return 0; let n = 0; for (let d = new Date(a + 'T12:00:00Z'); d <= new Date(b + 'T12:00:00Z') && n < 400; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() !== 5) n++; return n; };
   const fmtD = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
   const offWhen = (x) => fmtD(x.from) + (x.to !== x.from ? ' → ' + fmtD(x.to) : '') + ' · ' + x.days + ' day' + (x.days > 1 ? 's' : '');
-  const offLabel = (x) => x.type === 'WFH' ? '🏠 Work from home' : '🌴 ' + (x.kind || 'Annual') + ' leave';
+  const offLabel = (x) => x.type === 'WFH' ? '🏠 Work from home' : '🌴 ' + (x.kind || 'Other') + ' leave';
   function drawOff() {
     const me = data.me, list = data.off || [], admin = me.role === 'admin', lead = admin || ['creative_director', 'art_director'].includes(me.role) || list.some((x) => !x.mine);
     $('offSec').hidden = false;
@@ -1163,7 +1163,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     offType = type;
     $('offTitle').textContent = type === 'WFH' ? 'Work from home' : 'Request leave';
     $('oKindWrap').hidden = type === 'WFH';
-    $('oKind').replaceChildren(...(data.offKinds || ['Annual', 'Sick', 'Emergency', 'Unpaid', 'Other']).map((k) => new Option(k, k)));
+    $('oKind').replaceChildren(...(data.offKinds || ['Sick', 'Emergency', 'Other']).map((k) => new Option(k, k)));
     const t = todayIso(); $('oFrom').value = t; $('oTo').value = t; $('oReason').value = '';
     $('oWho').textContent = (data.myLead ? data.myLead + ' and ' : '') + 'Ahmed will see it and answer.';
     offDaysHint(); $('oMsg').textContent = ''; $('oMsg').className = '';
