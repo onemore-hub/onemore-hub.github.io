@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798712392';
-setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '1798712392'/); const a = document.activeElement;
+window.OM_BUILD = '1798712871';
+setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '1798712871'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
 <base target="_top">
@@ -1233,6 +1233,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   }
   /* checked in from outside: while the app is open, look every 3 minutes whether they reached the office */
   let arriveTimer = null, arriveBusy = false;
+  const cairoHM = () => { try { return new Intl.DateTimeFormat('en-GB', {timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}).format(new Date()); } catch (e) { return ''; } };
+  let APP_OPENED = cairoHM(), hiddenAt = 0;   // when the app was opened (or came back after 10+ minutes in the background), Cairo time
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 10 * 60000) APP_OPENED = cairoHM();
+    hiddenAt = 0;
+    if (arriveTimer) setTimeout(arriveTry, 2500);   // back on screen: look at once whether they reached the office
+  });
   function arriveSet(on) {
     if (on && !arriveTimer) { arriveTimer = setInterval(arriveTry, 3 * 60000); setTimeout(arriveTry, 4000); }
     else if (!on && arriveTimer) { clearInterval(arriveTimer); arriveTimer = null; }
@@ -1248,7 +1256,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     try {
       const pos = await getPos();
       const was = data.att && data.att.me;
-      if (pos && was && was.outAt) { const r = await call('attBack', token, pos, {auto: true}); if (r && r.me && !r.me.outAt) { data.att = r; drawAtt(); toast('🔁 Welcome back', 'Back at the office · the time away counts as a break.'); } }
+      if (pos && was && was.outAt) { const r = await call('attBack', token, pos, {auto: true, loadedAt: APP_OPENED}); if (r && r.me && !r.me.outAt) { data.att = r; drawAtt(); toast('🔁 Welcome back', 'Back at the office · the time away counts as a break.'); } }
       else if (pos) { const r = await call('attArrive', token, pos); if (r && r.me && r.me.arrived) { data.att = r; drawAtt(); toast('🏢 You reached the office', 'Arrived ' + t12(r.me.arrived) + ' · Ahmed sees it.'); } }
     } catch (e) {}
     arriveBusy = false;
@@ -1282,7 +1290,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     const A = data.att, bar = $('attBar');
     attWatchSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && (A.me.inPlace === 'Office' || A.me.arrived || A.me.breaks) && A.office && A.office.lat != null));
     arriveSet(!!(A && data.me.role !== 'admin' && A.me && ((!A.me.outAt && !A.me.arrived && (A.me.inPlace === 'Outside' || A.me.inPlace === 'No location')) ||
-      (A.me.outAt && (/^Auto \(left office\)/.test(A.me.outPlace) || A.me.outPlace === 'Outside')))));
+      (A.me.outAt && !/^Auto \((no check-out|app last open)/.test(A.me.outPlace)))));
     if (!A) { bar.hidden = true; $('attSec').hidden = true; $('attBtn').hidden = true; return; }
     const isAdm = data.me.role === 'admin';
     bar.hidden = isAdm; bar.replaceChildren(); bar.className = 'attbar';
@@ -1303,7 +1311,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       btn.textContent = '🏁 Check out'; btn.className = 'btn'; btn.addEventListener('click', () => attGo('out'));
     } else {
       bar.classList.add('done'); ic.textContent = '🏁'; b.textContent = 'Checked out · ' + t12(m.inAt) + ' → ' + t12(m.outAt) + ' · ' + hrsTxt(m.hours);
-      sm.textContent = (m.breaks ? 'Breaks: ' + m.breaks.split(', ').map((x) => x.split('–').map(t12).join('–')).join(', ') + ' · ' : '') + (/^Auto \((no check-out|app last open)/.test(m.outPlace) ? 'See you tomorrow 👋' : 'Came back? Press ↩ I\'m back — at the office it happens by itself.');
+      sm.textContent = (m.breaks ? 'Breaks: ' + m.breaks.split(', ').map((x) => x.split('–').map(t12).join('–')).join(', ') + ' · ' : '') + (/^Auto \((no check-out|app last open)/.test(m.outPlace) ? 'See you tomorrow 👋' : 'Came back to the office? Open the app there and it checks you back in by itself (or press ↩ I\'m back).');
       if (/^Auto \((no check-out|app last open)/.test(m.outPlace)) btn.hidden = true;
       else { btn.textContent = '↩ I\'m back'; btn.className = 'btn'; btn.addEventListener('click', () => attBackGo(false)); }
     }
