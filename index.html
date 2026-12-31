@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798713588';
+window.OM_BUILD = '1798714189';
 setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
@@ -2719,9 +2719,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       let sub = await reg.pushManager.getSubscription();
       if (sub && store.get('om_pushpub') !== data.pushPub) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
       if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(data.pushPub)});
-      const mark = data.me.username + '|' + sub.endpoint + '|' + new Date().toISOString().slice(0, 10);
+      const mark = 'k2|' + data.me.username + '|' + sub.endpoint + '|' + new Date().toISOString().slice(0, 10);
       if (store.get('om_pushmark') === mark) return;   // told the server today already
-      const r = await call('pushSubscribe', token, {endpoint: sub.endpoint, device: (isIOS ? 'iPhone ' : '') + navigator.userAgent.slice(0, 100)});
+      const sj = sub.toJSON ? sub.toJSON() : {}; const r = await call('pushSubscribe', token, {endpoint: sub.endpoint, keys: sj.keys || {}, device: (isIOS ? 'iPhone ' : '') + navigator.userAgent.slice(0, 100)});
       const c = await caches.open('om-push'); await c.put(PUSH_KEY_URL, new Response(JSON.stringify({key: r.key, api: window.OM_API || ''})));
       store.set('om_pushpub', data.pushPub); store.set('om_pushmark', mark);
     } catch (e) {}
