@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>One More · Operations Hub</title>
 <meta name="theme-color" content="#0b0b0b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="One More">
@@ -9,12 +9,12 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798644011';
-setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '(\d+)'/); const a = document.activeElement;
+window.OM_BUILD = '1798708279';
+setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '1798708279'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
 <base target="_top">
-
+<meta charset="utf-8">
 <style>
   :root { --lime:#E2E51B; --ink:#0B0B0B; --card:#151515; --line:#2A2A2A; --mute:#9A9A9A; --amber:#F5A524; --red:#FF5A5A; }
   * { box-sizing: border-box; }
@@ -686,7 +686,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   <section id="attSec" hidden>
     <h2><i>🕘</i>Attendance</h2>
     <p class="sub" id="attSub">Who checked in today, where from, and the totals for this month.</p>
-    <div class="row-actions" style="margin:0 0 8px;flex-wrap:wrap;gap:8px;display:flex;align-items:center"><button class="btn" id="attSetOffice" type="button">📍 Set office location here</button>
+    <div class="row-actions" style="margin:0 0 8px;flex-wrap:wrap;gap:8px;display:flex;align-items:center"><button class="btn" id="attSetOffice" type="button">📍 Set office location here</button><button class="btn" id="attSetWifi" type="button">📶 Save office Wi-Fi (for laptops)</button>
       <label class="attcfg">Start time <input id="attStart" type="time"></label><label class="attcfg">Radius <input id="attRadius" type="number" min="30" max="1000" step="10"> m</label><button class="btn" id="attSaveCfg" type="button">Save</button><span id="attMsg"></span></div>
     <div class="offtabs" id="attTabs"></div>
     <div id="attList"></div>
@@ -914,6 +914,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   });
 
   $('logout').addEventListener('click', async () => {
+    await pushOff();
     try { await call('logout', token); } catch (e) {}
     token = null; data = null;
     try { sessionStorage.removeItem('om_token'); localStorage.removeItem('om_token'); localStorage.removeItem('om_last'); } catch (e) {}
@@ -960,7 +961,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       if (sc && sc.n === data.soundsN && sc.s) sounds = sc.s;
       else if (!cachedCopy) call('getSounds', token).then((x) => { sounds = x || {}; store.set('om_sounds2', {n: data.soundsN, s: sounds}); }).catch(() => {});
     }
-    askAlerts(); $('aiBtn').hidden = false; $('tabbar').hidden = false;
+    askAlerts(); pushSetup(); $('aiBtn').hidden = false; $('tabbar').hidden = false;
     if (location.hash.indexOf('#go=') === 0) { try { const g = JSON.parse(decodeURIComponent(location.hash.slice(4))); history.replaceState(null, '', location.pathname); setTimeout(() => goTo(g), 300); } catch (e) {} }
     if (!pollTimer) {
       pollTimer = setInterval(poll, 5 * 1000);   // live: every 5 s on screen, every 30 s in the background (briefs, amends, statuses)
@@ -1187,11 +1188,16 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     return ['miss', '—'];
   };
   const pill2 = (cls, txt) => { const s = document.createElement('span'); s.className = 'pl ' + cls; s.textContent = txt; return s; };
-  function getPos() {
-    return new Promise((res) => {
+  async function myIp() {   // the internet address this device is on (the office Wi-Fi has a fixed one)
+    try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000); const j = await (await fetch('https://api.ipify.org?format=json', {signal: ctl.signal, cache: 'no-store'})).json(); return j && j.ip ? String(j.ip) : ''; } catch (e) { return ''; }
+  }
+  async function getPos() {
+    const [gps, ip] = await Promise.all([new Promise((res) => {
       if (!navigator.geolocation) return res(null);
       navigator.geolocation.getCurrentPosition((p) => res({lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}), () => res(null), {enableHighAccuracy: true, timeout: 12000, maximumAge: 0});
-    });
+    }), myIp()]);
+    if (!gps && !ip) return null;
+    return Object.assign({}, gps || {lat: null, lng: null}, {ip});
   }
   async function attGo(kind, auto) {
     if (attBusy) return; attBusy = true; drawAtt(auto ? '📍 Checking you in…' : '📍 Getting your location…');
@@ -1225,6 +1231,20 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       attTick = setInterval(awayCheck, 30000);   // a phone standing still sends no new position, so check the clock too
     } else if (!on && attWatch !== null) { navigator.geolocation.clearWatch(attWatch); clearInterval(attTick); attWatch = null; awaySince = 0; awayPos = null; }
   }
+  /* checked in from outside: while the app is open, look every 3 minutes whether they reached the office */
+  let arriveTimer = null, arriveBusy = false;
+  function arriveSet(on) {
+    if (on && !arriveTimer) { arriveTimer = setInterval(arriveTry, 3 * 60000); setTimeout(arriveTry, 4000); }
+    else if (!on && arriveTimer) { clearInterval(arriveTimer); arriveTimer = null; }
+  }
+  async function arriveTry() {
+    if (arriveBusy || !token || document.hidden) return; arriveBusy = true;
+    try {
+      const pos = await getPos();
+      if (pos) { const r = await call('attArrive', token, pos); if (r && r.me && r.me.arrived) { data.att = r; drawAtt(); toast('🏢 You reached the office', 'Arrived ' + t12(r.me.arrived) + ' · Ahmed sees it.'); } }
+    } catch (e) {}
+    arriveBusy = false;
+  }
   let awayPos = null, attTick = null;
   function awayCheck() {
     if (!awaySince || !awayPos || autoBusy) return;
@@ -1251,7 +1271,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   }
   function drawAtt(busyText) {
     const A = data.att, bar = $('attBar');
-    attWatchSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && A.me.inPlace === 'Office' && A.office && A.office.lat != null));
+    attWatchSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && (A.me.inPlace === 'Office' || A.me.arrived) && A.office && A.office.lat != null));
+    arriveSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && !A.me.arrived && (A.me.inPlace === 'Outside' || A.me.inPlace === 'No location')));
     if (!A) { bar.hidden = true; $('attSec').hidden = true; $('attBtn').hidden = true; return; }
     const isAdm = data.me.role === 'admin';
     bar.hidden = isAdm; bar.replaceChildren(); bar.className = 'attbar';
@@ -1265,7 +1286,8 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     } else if (!m.outAt) {
       const [cls, lab] = placeLabel(m.inPlace, m.inDist);
       ic.textContent = '✅'; b.textContent = 'Checked in at ' + t12(m.inAt) + (m.late ? ' · ' + lateTxt(m.late) + ' late' : ''); sm.replaceChildren(pill2(cls, lab));
-      if (m.inPlace === 'Outside' || m.inPlace === 'No location') { bar.classList.add('warn'); sm.append(document.createTextNode(' Ahmed will see this.')); }
+      if (m.arrived) sm.append(document.createTextNode(' → 🏢 arrived ' + t12(m.arrived)));
+      else if (m.inPlace === 'Outside' || m.inPlace === 'No location') { bar.classList.add('warn'); sm.append(document.createTextNode(' Ahmed will see this. When you reach the office with the app open, it notes it by itself.')); }
       const nt = document.createElement('span'); nt.className = 'dim'; nt.textContent = m.inPlace === 'Office' ? ' · Leave the office with the app open and it checks you out by itself. If you forget, midnight uses the last time your app was open.' : ' · If you forget to check out, midnight uses the last time your app was open.'; sm.append(nt);
       btn.textContent = '🏁 Check out'; btn.className = 'btn'; btn.addEventListener('click', () => attGo('out'));
     } else {
@@ -1291,7 +1313,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const tr = body.insertRow(); ownerChips(cell(tr, x.name), x.name);
         cell(tr, x.inAt ? t12(x.inAt) : '—', x.inAt ? '' : 'dim');
         const w = tr.insertCell();
-        if (x.inAt) { const [c, l] = placeLabel(x.inPlace, x.inDist); w.append(pill2(c, l)); if (x.inAcc > 150) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' ±' + x.inAcc + ' m'; w.append(q); } }
+        if (x.inAt) { const [c, l] = placeLabel(x.inPlace, x.inDist); w.append(pill2(c, l)); if (x.inAcc > 150) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' ±' + x.inAcc + ' m'; w.append(q); } if (x.arrived) w.append(pill2('Office', '🏢 arrived ' + t12(x.arrived))); }
         else if (x.off) w.append(pill2(x.off === 'WFH' ? 'WFH' : 'leave', x.off === 'WFH' ? '🏠 WFH (not in yet)' : '🌴 ' + x.off));
         else w.append(pill2('miss', 'Not in yet'));
         cell(tr, x.late ? lateTxt(x.late) : '—', x.late ? '' : 'dim'); if (x.late) tr.cells[3].style.color = '#FBBF24';
@@ -1312,9 +1334,16 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   $('attSetOffice').addEventListener('click', async () => {
     const b = $('attSetOffice'); b.disabled = true; $('attMsg').textContent = '📍 Getting your location…';
     const pos = await getPos();
-    if (!pos) { $('attMsg').textContent = '⚠ Allow location for this site, then try again.'; b.disabled = false; return; }
+    if (!pos || !isFinite(pos.lat)) { $('attMsg').textContent = '⚠ Allow location for this site, then try again.'; b.disabled = false; return; }
     if (pos.acc > 80) { $('attMsg').textContent = '⚠ Your location is only accurate to ' + Math.round(pos.acc) + ' m. Use your phone near a window and try again.'; b.disabled = false; return; }
-    try { data.att = await call('setOffice', token, {lat: pos.lat, lng: pos.lng}); $('attMsg').textContent = '✓ Office saved (accurate to ' + Math.round(pos.acc) + ' m)'; drawAtt(); }
+    try { data.att = await call('setOffice', token, {lat: pos.lat, lng: pos.lng, acc: pos.acc}); $('attMsg').textContent = '✓ Office saved (accurate to ' + Math.round(pos.acc) + ' m)'; drawAtt(); }
+    catch (e) { $('attMsg').textContent = errText(e); } finally { b.disabled = false; }
+  });
+  $('attSetWifi').addEventListener('click', async () => {
+    const b = $('attSetWifi'); b.disabled = true; $('attMsg').textContent = '📶 Reading the office internet…';
+    const ip = await myIp();
+    if (!ip) { $('attMsg').textContent = '⚠ Could not read it. Check the internet and try again.'; b.disabled = false; return; }
+    try { data.att = await call('setOffice', token, {addIp: ip}); $('attMsg').textContent = '✓ Office Wi-Fi saved. Anyone on it now counts as in the office (laptops too).'; drawAtt(); }
     catch (e) { $('attMsg').textContent = errText(e); } finally { b.disabled = false; }
   });
   $('attSaveCfg').addEventListener('click', async () => {
@@ -2641,17 +2670,53 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   $('aiClose').addEventListener('click', () => { $('ai').hidden = true; });
   $('aiSend').addEventListener('click', () => aiAsk());
   $('aiText').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); aiAsk(); } });
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function askAlerts() {
+    if (isIOS && !isApp && !store.get('om_iosHint')) {   // iPhone: notifications only work from the Home Screen icon
+      const h = document.createElement('button'); h.type = 'button'; h.className = 'btn lime';
+      h.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:70;box-shadow:0 8px 30px rgba(0,0,0,.5);width:90vw;border-radius:16px;line-height:1.35;padding:12px 14px';
+      h.innerHTML = '📲 For notifications on iPhone: tap Share → <b>Add to Home Screen</b>, then open the app from its icon';
+      h.addEventListener('click', () => { store.set('om_iosHint', 1); h.remove(); });
+      document.body.append(h); return;
+    }
     if (!window.Notification || Notification.permission !== 'default' || store.get('om_askedalerts')) return;
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn lime'; b.id = 'alertsAsk';
     b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;box-shadow:0 8px 30px rgba(0,0,0,.5)';
     b.innerHTML = '🔔 Turn on notifications<span> for DMs, briefs and amends</span>';
-    b.addEventListener('click', async () => { store.set('om_askedalerts', 1); b.remove(); try { const r = await Notification.requestPermission(); toast(r === 'granted' ? '🔔 Notifications are on' : 'Notifications are blocked', r === 'granted' ? 'You will get DMs, briefs and amends here and on your phone.' : 'Turn them on from the lock icon next to the address.'); } catch (e) {} });
+    b.addEventListener('click', async () => { store.set('om_askedalerts', 1); b.remove(); try { const r = await Notification.requestPermission(); if (r === 'granted') pushSetup(); toast(r === 'granted' ? '🔔 Notifications are on' : 'Notifications are blocked', r === 'granted' ? 'You will get them even when the app is closed.' : 'Turn them on from the lock icon next to the address.'); } catch (e) {} });
     document.body.append(b);
+  }
+  /* push: the phone gets notifications even when the app is closed */
+  const PUSH_KEY_URL = location.origin + '/om-push-key';
+  function u8(b64) { const s = atob((b64 + '='.repeat((4 - b64.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (ch) => ch.charCodeAt(0)); }
+  async function pushSetup() {
+    try {
+      if (!token || !data || !data.pushPub || !navigator.serviceWorker || !window.PushManager || !window.Notification || Notification.permission !== 'granted') return;
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (sub && store.get('om_pushpub') !== data.pushPub) { try { await sub.unsubscribe(); } catch (e) {} sub = null; }
+      if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: u8(data.pushPub)});
+      const mark = data.me.username + '|' + sub.endpoint + '|' + new Date().toISOString().slice(0, 10);
+      if (store.get('om_pushmark') === mark) return;   // told the server today already
+      const r = await call('pushSubscribe', token, {endpoint: sub.endpoint, device: (isIOS ? 'iPhone ' : '') + navigator.userAgent.slice(0, 100)});
+      const c = await caches.open('om-push'); await c.put(PUSH_KEY_URL, new Response(JSON.stringify({key: r.key, api: window.OM_API || ''})));
+      store.set('om_pushpub', data.pushPub); store.set('om_pushmark', mark);
+    } catch (e) {}
+  }
+  async function pushOff() {
+    try {
+      store.set('om_pushmark', null);
+      if (window.caches) await caches.delete('om-push');
+      const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+      const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+      if (sub) { try { await call('pushUnsub', token, sub.endpoint); } catch (e) {} await sub.unsubscribe(); }
+    } catch (e) {}
   }
   $('alertsOn').addEventListener('click', async () => {
     try {
       const r = await Notification.requestPermission();
+      if (r === 'granted') pushSetup();
       toast(r === 'granted' ? 'Pop-up alerts are on' : 'Your browser blocked pop-up alerts here', r === 'granted' ? '' : 'You still get the sound and 🔔 while the app is open.');
     } catch (e) { toast('Pop-up alerts are not available here', 'You still get the sound and 🔔 while the app is open.'); }
     $('alertsOn').hidden = true;
