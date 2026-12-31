@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com">
 <script>window.OM_API = 'https://script.google.com/macros/s/AKfycbxbvQWrIK3tamSd3q05f7hAhd5ytdWOSsw-tiS1ac_kjeVe59NLZ8ilY6j58EjLBj8W8Q/exec'; if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__omR) { window.__omR = 1; location.reload(); } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then((r) => r.update()).catch(() => {})); }
 // Keeps every open copy of the app on the newest version: checks once a minute and reloads when nobody is typing
-window.OM_BUILD = '1798710008';
-setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '1798710008'/); const a = document.activeElement;
+window.OM_BUILD = '1798712392';
+setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(), {cache: 'no-store'})).text(); const m = t.match(/OM_BUILD = '1798712392'/); const a = document.activeElement;
   if (m && m[1] !== window.OM_BUILD && !(a && /INPUT|TEXTAREA/.test(a.tagName) && a.value)) location.reload(); } catch (e) {} }, 60000);
 </script>
 <base target="_top">
@@ -1237,11 +1237,19 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
     if (on && !arriveTimer) { arriveTimer = setInterval(arriveTry, 3 * 60000); setTimeout(arriveTry, 4000); }
     else if (!on && arriveTimer) { clearInterval(arriveTimer); arriveTimer = null; }
   }
+  async function attBackGo() {
+    if (attBusy) return; attBusy = true; drawAtt('📍 Getting your location…');
+    try { const pos = await getPos(); data.att = await call('attBack', token, pos, {auto: false}); toast('🔁 Welcome back', 'The time away counts as a break.'); }
+    catch (e) { toast('Could not do that', errText(e)); }
+    attBusy = false; drawAtt();
+  }
   async function arriveTry() {
     if (arriveBusy || !token || document.hidden) return; arriveBusy = true;
     try {
       const pos = await getPos();
-      if (pos) { const r = await call('attArrive', token, pos); if (r && r.me && r.me.arrived) { data.att = r; drawAtt(); toast('🏢 You reached the office', 'Arrived ' + t12(r.me.arrived) + ' · Ahmed sees it.'); } }
+      const was = data.att && data.att.me;
+      if (pos && was && was.outAt) { const r = await call('attBack', token, pos, {auto: true}); if (r && r.me && !r.me.outAt) { data.att = r; drawAtt(); toast('🔁 Welcome back', 'Back at the office · the time away counts as a break.'); } }
+      else if (pos) { const r = await call('attArrive', token, pos); if (r && r.me && r.me.arrived) { data.att = r; drawAtt(); toast('🏢 You reached the office', 'Arrived ' + t12(r.me.arrived) + ' · Ahmed sees it.'); } }
     } catch (e) {}
     arriveBusy = false;
   }
@@ -1272,8 +1280,9 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
   }
   function drawAtt(busyText) {
     const A = data.att, bar = $('attBar');
-    attWatchSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && (A.me.inPlace === 'Office' || A.me.arrived) && A.office && A.office.lat != null));
-    arriveSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && !A.me.arrived && (A.me.inPlace === 'Outside' || A.me.inPlace === 'No location')));
+    attWatchSet(!!(A && data.me.role !== 'admin' && A.me && !A.me.outAt && (A.me.inPlace === 'Office' || A.me.arrived || A.me.breaks) && A.office && A.office.lat != null));
+    arriveSet(!!(A && data.me.role !== 'admin' && A.me && ((!A.me.outAt && !A.me.arrived && (A.me.inPlace === 'Outside' || A.me.inPlace === 'No location')) ||
+      (A.me.outAt && (/^Auto \(left office\)/.test(A.me.outPlace) || A.me.outPlace === 'Outside')))));
     if (!A) { bar.hidden = true; $('attSec').hidden = true; $('attBtn').hidden = true; return; }
     const isAdm = data.me.role === 'admin';
     bar.hidden = isAdm; bar.replaceChildren(); bar.className = 'attbar';
@@ -1289,10 +1298,14 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
       ic.textContent = '✅'; b.textContent = 'Checked in at ' + t12(m.inAt) + (m.late ? ' · ' + lateTxt(m.late) + ' late' : ''); sm.replaceChildren(pill2(cls, lab));
       if (m.arrived) sm.append(document.createTextNode(' → 🏢 arrived ' + t12(m.arrived)));
       else if (m.inPlace === 'Outside' || m.inPlace === 'No location') { bar.classList.add('warn'); sm.append(document.createTextNode(' Ahmed will see this. When you reach the office with the app open, it notes it by itself.')); }
+      if (m.breaks) sm.append(document.createTextNode(' · breaks ' + m.breaks.split(', ').map((x) => x.split('–').map(t12).join('–')).join(', ')));
       const nt = document.createElement('span'); nt.className = 'dim'; nt.textContent = m.inPlace === 'Office' ? ' · Leave the office with the app open and it checks you out by itself. If you forget, midnight uses the last time your app was open.' : ' · If you forget to check out, midnight uses the last time your app was open.'; sm.append(nt);
       btn.textContent = '🏁 Check out'; btn.className = 'btn'; btn.addEventListener('click', () => attGo('out'));
     } else {
-      bar.classList.add('done'); ic.textContent = '🏁'; b.textContent = 'Done for today · ' + t12(m.inAt) + ' → ' + t12(m.outAt) + ' · ' + hrsTxt(m.hours); sm.textContent = 'See you tomorrow 👋'; btn.hidden = true;
+      bar.classList.add('done'); ic.textContent = '🏁'; b.textContent = 'Checked out · ' + t12(m.inAt) + ' → ' + t12(m.outAt) + ' · ' + hrsTxt(m.hours);
+      sm.textContent = (m.breaks ? 'Breaks: ' + m.breaks.split(', ').map((x) => x.split('–').map(t12).join('–')).join(', ') + ' · ' : '') + (/^Auto \((no check-out|app last open)/.test(m.outPlace) ? 'See you tomorrow 👋' : 'Came back? Press ↩ I\'m back — at the office it happens by itself.');
+      if (/^Auto \((no check-out|app last open)/.test(m.outPlace)) btn.hidden = true;
+      else { btn.textContent = '↩ I\'m back'; btn.className = 'btn'; btn.addEventListener('click', () => attBackGo(false)); }
     }
     bar.append(ic, tx, btn);
     // admin: the day and the month
@@ -1314,7 +1327,7 @@ setInterval(async () => { try { const t = await (await fetch('./?b=' + Date.now(
         const tr = body.insertRow(); ownerChips(cell(tr, x.name), x.name);
         cell(tr, x.inAt ? t12(x.inAt) : '—', x.inAt ? '' : 'dim');
         const w = tr.insertCell();
-        if (x.inAt) { const [c, l] = placeLabel(x.inPlace, x.inDist); w.append(pill2(c, l)); if (x.inAcc > 150) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' ±' + x.inAcc + ' m'; w.append(q); } if (x.arrived) w.append(pill2('Office', '🏢 arrived ' + t12(x.arrived))); }
+        if (x.inAt) { const [c, l] = placeLabel(x.inPlace, x.inDist); w.append(pill2(c, l)); if (x.inAcc > 150) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' ±' + x.inAcc + ' m'; w.append(q); } if (x.arrived) w.append(pill2('Office', '🏢 arrived ' + t12(x.arrived))); if (x.breaks) { const q = document.createElement('small'); q.className = 'dim'; q.textContent = ' · out ' + x.breaks.split(', ').map((y) => y.split('–').map(t12).join('–')).join(', '); w.append(q); } }
         else if (x.off) w.append(pill2(x.off === 'WFH' ? 'WFH' : 'leave', x.off === 'WFH' ? '🏠 WFH (not in yet)' : '🌴 ' + x.off));
         else w.append(pill2('miss', 'Not in yet'));
         cell(tr, x.late ? lateTxt(x.late) : '—', x.late ? '' : 'dim'); if (x.late) tr.cells[3].style.color = '#FBBF24';
